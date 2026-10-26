@@ -373,23 +373,47 @@ def frame(t, variant=0):
     return f.encode()
 
 
+OUTER_PADS = [p for p in PADS if p not in (5, 6, 9, 10)]
+ANGLE = [math.atan2(y - PAD_CENTER[1], x - PAD_CENTER[0]) for x, y in PLACES]
+
+
 def ignition(f, t):
-    """A heartbeat in the dark: each beat ripples out from the pads across the panel, while
-    the strip glows open from the middle and the display buttons fill like a loading bar."""
+    """Power on: a white flash rings out from the pads across the whole panel, then a
+    heartbeat, each beat rippling out from the middle pads, while a radar sweeps round the
+    panel, the outer pads sparkle, the group buttons chase, the strip glows open from the
+    middle and the display buttons fill like a loading bar."""
+    if t < 0.45:  # the power-on flash, racing out from the pads
+        radius = t * 260
+        for i, d in enumerate(DISTANCE):
+            closeness = 1 - abs(d - radius) / 16
+            if closeness > 0:
+                f.light(i, WHITE if t < 0.25 else 9, closeness * (1 - t / 0.45) ** 0.5)
     for i, d in enumerate(DISTANCE):
         beat = SCORE.env("kick", t - d * 0.006, 0.2)
         f.light(i, 0 if d < 12 else 13, beat * (1.1 - d / 110) * (1.0 if COLORED[i] else 1.5))
-    swell = t / 2.0
+    sweep = t * 2 * math.pi * 1.25  # the radar, round the pads' centre
+    for i in range(len(PLACES)):
+        if i in PADS:
+            continue
+        behind = (sweep - ANGLE[i]) % (2 * math.pi)
+        if behind < 1.2:
+            f.light(i, 9 if COLORED[i] else 0, 0.85 * (1 - behind / 1.2) * min(1.0, t / 0.3))
+    for n, pad in enumerate(OUTER_PADS):  # sparkles round the edge, a new few each 16th
+        flicker = random.Random(int(t / STEP) * 31 + n).random()
+        if flicker < 0.3:
+            f.light(pad, (n * 3 + int(t / STEP)) % 16, 0.45)
+    chase(f, t, 0.0, hue_speed=6, level=0.8)
+    swell = min(1.0, 0.35 + t / 2.0)
     for j, i in enumerate(STRIP):
         if abs(j - 12) < swell * 13:
-            f.light(i, swell * 1.5, 0.35 + 0.6 * swell * (1 - abs(j - 12) / 13))
+            f.light(i, swell * 1.5, 0.45 + 0.55 * swell * (1 - abs(j - 12) / 13))
     for n, i in enumerate(DISPLAYS):
-        f.light(i, 0, 0.7 * min(1, max(0, swell * 8 - n)))
+        f.light(i, 0, 0.8 * min(1, max(0, t / 2.0 * 8 - n)))
     for i in ENCODER:
         f.light(i, 0, SCORE.env("kick", t, 0.2))
     breath = SCORE.env("kick", t, 0.35)
     for i in SINGLE:  # the whole panel breathes with the heartbeat
-        f.light(i, 0, 0.5 * breath * min(1.0, t / 0.6))
+        f.light(i, 0, 0.25 + 0.6 * breath)
 
 
 def drawn_pads(f, t, level=0.4):
