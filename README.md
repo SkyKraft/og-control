@@ -95,7 +95,7 @@ custom firmware involved: it's a Mac menu bar app (or a Python program, from sou
 
 ## Install
 
-1. Open `OG-Kontrol-1.1.0.dmg` and drag **OG Kontrol** to **Applications**.
+1. Open `OG-Kontrol-1.1.1.dmg` and drag **OG Kontrol** to **Applications**.
 2. Quit Maschine and any other Native Instruments software (only one program can use the
    MK3), then open OG Kontrol. Its pad grid icon appears in the menu bar; there's no
    Dock icon or window.

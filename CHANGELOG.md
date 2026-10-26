@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.1
+
+The light show reworked, and fixes from testing on the MK3.
+
+- The startup and idle light show keeps in step with the screens' power-on: a bright
+  flash and a radar sweep through the heartbeat, the pads drawn in on the arpeggio, the
+  left-hand buttons checking in with the diagnostics, the display buttons counting up,
+  and the pads landing in their colours after the drop. Each idle round looks different.
+- Loops snap to whole bars.
+- Sampling, Pattern and Variation in Scene or Step mode switch the pads to drums.
+- Song mode shows its empty slots and says what to do.
+- Sample the Mac chops to Live's beat while Live plays.
+
 ## 1.1.0
 
 Sampling, songs and a Settings window, on top of 1.0.

@@ -26,7 +26,7 @@ import mk3_settings_window
 import mk3_window
 
 APP_NAME = "OG Kontrol"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 AUTHOR = "Omee Ganatra"
 BUNDLE_ID = "com.omeeganatra.mk3controller"  # from when it was MK3 Controller: keeps its settings and permissions
 SUPPORT = Path.home() / "Library" / "Application Support" / APP_NAME
