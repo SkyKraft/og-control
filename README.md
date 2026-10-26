@@ -48,6 +48,17 @@ custom firmware involved: it's a Mac menu bar app (or a Python program, from sou
 - **Looper** (Sampling): record what you play, press again and it loops in whole beats,
   again to overdub a layer, again to stop overdubbing. Shift + Sampling takes the last
   layer off. Loops play through MIDI and the built-in kit.
+- **Sample the Mac** (Browser): the last two bars of whatever the Mac is playing, chopped
+  in time onto the 16 pads (Shift + Browser: back to the kit's drums). **Record from your
+  input**: hold Select and a pad. In Keyboard mode the last sample hit plays pitched.
+- **Parts in key** (Variation): a bassline, then chords, then a melody over one chord
+  progression in the song's key, added to the looper (Shift + Variation takes one off).
+- **Song mode** (Arranger): keep loops on the pads, play them one after another as a song,
+  and export it (Shift + Arranger) as a WAV and a MIDI file to `~/Music/OG Kontrol`.
+- **MIDI learn**: touch a knob and turn the encoder to change the CC it sends. Each app
+  gets its own mapping, switched as you change apps.
+- **Settings window** (menu: Settings…, ⌘,): light shows, theme, kit, beat genre, MIDI
+  channel, velocity curve and the knob mappings per app.
 - **Key Lock** (Lock): it listens to whatever the Mac is playing, works out its key, and
   Keyboard and Chords follow it, so every pad fits the song.
 - **Jam Sync**: with music playing on the Mac (and Live not playing), Note Repeat, the
@@ -84,7 +95,7 @@ custom firmware involved: it's a Mac menu bar app (or a Python program, from sou
 
 ## Install
 
-1. Open `OG-Kontrol-1.0.0.dmg` and drag **OG Kontrol** to **Applications**.
+1. Open `OG-Kontrol-1.1.0.dmg` and drag **OG Kontrol** to **Applications**.
 2. Quit Maschine and any other Native Instruments software (only one program can use the
    MK3), then open OG Kontrol. Its pad grid icon appears in the menu bar; there's no
    Dock icon or window.
@@ -194,6 +205,11 @@ size (1/32 to 1/4).
 | Sampling | Looper: record, loop, overdub, stop overdubbing (Shift: undo a layer) | |
 | Settings | Next theme (Shift: previous) | |
 | Lock | Key Lock: Keyboard/Chords follow the Mac's music's key | |
+| Browser | Sample the Mac onto the pads (Shift: back to the drums) | |
+| Select + pad (hold) | Record from the audio input onto the pad | |
+| Variation | Add a bassline / chords / melody in key to the looper (Shift: take one off) | (Step mode: a rhythm) |
+| Arranger | Song mode (Shift: export WAV + MIDI; Select + Arranger: empty the song) | |
+| Knob touched + encoder | MIDI learn: the knob's CC, for the app in front | |
 | Pattern | A fresh beat in the looper (Shift: next genre) | |
 | Macro (hold) | Stutter the built-in kit (Shift: 1/16) | |
 | Events | Memory game on/off | |
@@ -235,7 +251,10 @@ step settings are saved and restored on the next run: by the app in
 | `mk3_looper.py` | The looper: layers of recorded notes, played back in time |
 | `mk3_nowplaying.py` | What Spotify or Music is playing (AppleScript), with its album art |
 | `mk3_waveform.py` | Audio clips' waveforms, read with soundfile, for the clip view |
-| `mk3_patterns.py` | Beats by genre, varied each time, for the looper |
+| `mk3_patterns.py` | Beats by genre, and bass, chords and melodies in key, for the looper |
+| `mk3_sampler.py` | Sampling the Mac's sound or the audio input onto the pads |
+| `mk3_song.py` | Song mode, and exporting songs as WAV and MIDI |
+| `mk3_settings_window.py` | The app's Settings window |
 | `mk3_game.py` | The memory game |
 | `mk3_music.py` | Dancing to the Mac's music: `app/audiotap.swift` (a Core Audio process tap) pipes in what's playing; beats, tempo and a spectrum come out, for the lights and the screens |
 

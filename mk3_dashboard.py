@@ -489,6 +489,7 @@ class Dashboard:
         self.dance_dropped = False    # the current drop has shaken the screens
         self.tunnel, self.tunnel_at = 0.0, None  # how far down the tunnel, and when
         self.theme = "ARC REACTOR"    # the one in use; the bridge's theme says which is wanted
+        self.notice_seen = None       # the bridge's last announcement shown
         self.now_playing = None       # a function giving the mk3_nowplaying.Track playing, or None
         self.art = (None, None)       # (track, its album art at drawing size)
         self.waveforms = Waveforms(lambda: self.refresh(1))  # Live's audio clips, for the clip view
@@ -705,8 +706,15 @@ class Dashboard:
             return
 
     def _notice_changes(self, now):
-        """Banners and glitches for a new pad mode, Live (dis)connecting or going into
-        overdrive, and the track name decoding when another track is selected."""
+        """Banners and glitches for a new pad mode, Live (dis)connecting, going into
+        overdrive or the bridge announcing something (a sample taken, a file saved...), and
+        the track name decoding when another track is selected."""
+        notice = getattr(self.bridge, "notice", None)
+        if notice and notice != self.notice_seen:
+            self.notice_seen = notice
+            self.banners[1] = (now, notice[1], notice[2], HUD)
+            self.glitches[1] = (now, 0.6)
+            self.refresh(1)
         heat = self.heat(now)
         if heat > OVERDRIVE if not self.overdrive else heat < OVERDRIVE - 0.2:
             self.overdrive = not self.overdrive
@@ -991,8 +999,18 @@ class Dashboard:
             pills.append((f"BOUNCE {now - b.bounce_start:04.1f}S", REC_COLOR, 0.5 + 0.5 * math.cos(now * 2 * math.pi)))
         if "macro" in b.buttons_down and getattr(b, "kit_on", False):
             pills.append(("STUTTER", WHITE, 0.5 + 0.5 * math.cos(now * 2 * math.pi * 8)))
+        live_knobs = b.surface and b.surface.active and b.surface.knob_mode != "midi"
+        if getattr(b, "knobs_touched", None) and not live_knobs:  # MIDI learn: the encoder sets the knob's CC
+            pills.append((f"LEARN CC {b.knob_cc(min(b.knobs_touched) - 1)}", MAGENTA, 0.7))
+        if getattr(b, "profile", "Default") != "Default":
+            pills.append((b.profile.upper()[:14], self.hud, 0.5))
+        if getattr(b, "song_mode", False):
+            pills.append((f"SONG {len(b.song.chain)} PARTS", MODE_COLORS["session"], 0.7))
+        if getattr(b, "recording_pad", None) is not None:
+            pills.append(("REC INPUT", REC_COLOR, 0.5 + 0.5 * math.cos(now * 2 * math.pi * 2)))
         if getattr(b, "kit_on", False):
-            pills.append((f"KIT {b.kit_style}", MODE_COLORS["drums"], 0.7))
+            sampled = sum(1 for name in b.sample_names if name)
+            pills.append((f"SAMPLES {sampled}" if sampled else f"KIT {b.kit_style}", MODE_COLORS["drums"], 0.7))
         right = 468
         for label, pill_color, level in pills:
             right -= self._tab(c, g, right, label, pill_color, on=True, level=level, align="right") + 4
@@ -2045,7 +2063,8 @@ class Dashboard:
             label, text, fraction, led = view
             return label, text, fraction, COLOR_RGB[led], True
         value = self.bridge.knob_sent[k]
-        return (f"CC {self.knob_ccs[k]}", "-" if value is None else None,
+        cc = self.bridge.knob_cc(k) if hasattr(self.bridge, "knob_cc") else self.knob_ccs[k]
+        return (f"CC {cc}", "-" if value is None else None,
                 None if value is None else value / 127, COLOR_RGB[mk3.COLORS[2 * k]], False)
 
     def _sweep(self, k, now, shown):

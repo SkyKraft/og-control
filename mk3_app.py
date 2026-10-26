@@ -22,10 +22,11 @@ import rumps
 import mk3_dashboard
 import mk3_lightshow
 import mk3_midi
+import mk3_settings_window
 import mk3_window
 
 APP_NAME = "OG Kontrol"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 AUTHOR = "Omee Ganatra"
 BUNDLE_ID = "com.omeeganatra.mk3controller"  # from when it was MK3 Controller: keeps its settings and permissions
 SUPPORT = Path.home() / "Library" / "Application Support" / APP_NAME
@@ -100,6 +101,7 @@ class MK3App(rumps.App):
         self.menu = [
             self.mk3_item, self.live_item, self.mode_item, None,
             rumps.MenuItem("Show Screens", callback=lambda _: self.window.show()),
+            rumps.MenuItem("Settings...", callback=self.show_settings, key=","),
             rumps.MenuItem("Play Light Show", callback=lambda _: self.show_now.set()),
             self.pause_item, None,
             rumps.MenuItem("Install Ableton Live Script...", callback=self.install_live_script),
@@ -109,6 +111,7 @@ class MK3App(rumps.App):
             rumps.MenuItem(f"About {APP_NAME}", callback=self.about), None,
             rumps.MenuItem(f"Quit {APP_NAME}", callback=rumps.quit_application),
         ]
+        self.settings = None  # the Settings window, made the first time it's opened
         self.thread = None
         self.start_bridge()
         rumps.events.before_quit.register(self.quitting)  # however it quits: menu, Cmd-Q, logout, shutdown
@@ -163,6 +166,9 @@ class MK3App(rumps.App):
         self.mode_item.title = s.get("mode", "").capitalize()
         self.mode_item.hidden = not (s.get("mk3") and s.get("mode") and not paused)
         self.title = None if s.get("mk3") or paused else "!"
+        front = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
+        if front and front.localizedName() and str(front.localizedName()) != APP_NAME:
+            self.show_options["front_app"] = str(front.localizedName())  # its own knob mapping, if it has one
         theme = self.show_options.get("theme")
         if theme != self.theme_seen and theme in mk3_dashboard.THEMES:  # chosen here, or with Settings on the MK3
             self.theme_seen = theme
@@ -189,6 +195,23 @@ class MK3App(rumps.App):
     def toggle_ripples(self, item):
         item.state = self.show_options["ripples"] = not self.show_options["ripples"]
         AppKit.NSUserDefaults.standardUserDefaults().setBool_forKey_(bool(item.state), "HitRipples")
+
+    def show_settings(self, _=None):
+        if self.settings is None:
+            self.settings = mk3_settings_window.SettingsController.alloc().initWithApp_options_status_(
+                self, self.show_options, self.status)
+        self.settings.show()
+
+    def toggle_state(self, key):
+        """A Settings window checkbox's state: sound, idle, music or ripples."""
+        return self.show_options["idle_after"] is not None if key == "idle" else bool(self.show_options[key])
+
+    def set_toggle(self, key, on):
+        if self.toggle_state(key) != on:
+            items = {"sound": self.sound_item, "idle": self.idle_item, "music": self.music_item,
+                     "ripples": self.ripples_item}
+            {"sound": self.toggle_sound, "idle": self.toggle_idle, "music": self.toggle_music,
+             "ripples": self.toggle_ripples}[key](items[key])
 
     def choose_theme(self, name):
         self.show_options["theme"] = name

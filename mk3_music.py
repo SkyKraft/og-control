@@ -55,6 +55,8 @@ KEY_SURE = 0.08         # how much better the best key must fit than the next to
 MAJOR_PROFILE = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
 MINOR_PROFILE = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+TEMPO_MEMORY = 8.0      # seconds of onsets the tempo is judged on
+HEARD_MEMORY = 20.0     # seconds of what's been heard kept, for sampling it
 RESTART_AFTER = 5.0     # seconds before restarting audiotap if it stops, doubling up to
 RESTART_MAX = 300.0     # this while it keeps failing (e.g. before macOS 14.2, which has no taps)
 SOURCE = Path(__file__).resolve().parent / "app" / "audiotap.swift"
@@ -173,6 +175,7 @@ class Analyser:
         self.bands = np.zeros(BANDS)
         self.count = 0
         self.gaps = deque(maxlen=12)
+        self.onsets = deque(maxlen=round(TEMPO_MEMORY * rate / HOP))  # how much louder each hop got
         self.bass_fast = self.bass_slow = 0.0
         self.quiet_bass_since = None   # when the bass dropped away
         self.breakdown_since = None
@@ -230,6 +233,7 @@ class Analyser:
         rise = np.maximum(0, compressed - self.previous)
         self.previous = compressed
         last = self.beat.hits[-1][0] if self.beat.hits else -1.0
+        self.onsets.append(float(np.sum(rise[self.beat.bands] * self.beat.weights)))
         if self.beat.feed(rise, now, sound):
             if last > 0 and now - last < 2.0:
                 self.gaps.append(now - last)
@@ -294,7 +298,23 @@ class Analyser:
         return bpm, self.beat.hits[-1][0]
 
     def bpm(self):
-        """The tempo from the gaps between beats, folded into 80-170 BPM; 0 if unsure."""
+        """The tempo: how often the music's onsets repeat (their autocorrelation, leaning
+        towards the tempos songs usually have), once there are a few seconds; until then from
+        the gaps between beats, folded into 80-170 BPM; 0 if unsure."""
+        if len(self.onsets) >= self.onsets.maxlen // 2:
+            envelope = np.array(self.onsets) - np.mean(self.onsets)
+            hop = HOP / self.rate
+            lags = np.arange(int(60 / 180 / hop), int(60 / 70 / hop) + 1)
+            strength = np.array([np.dot(envelope[:-lag], envelope[lag:]) / (len(envelope) - lag) for lag in lags])
+            bpms = 60 / (lags * hop)
+            likely = strength * np.exp(-0.5 * (np.log2(bpms / 120) / 0.5) ** 2)  # around 120, an octave either way
+            if likely.max() > 0:
+                best = int(np.argmax(likely))
+                if 0 < best < len(lags) - 1:  # between lags, for a steadier number
+                    a, b, c = likely[best - 1:best + 2]
+                    shift = 0.5 * (a - c) / (a - 2 * b + c) if a - 2 * b + c else 0.0
+                    return 60 / ((lags[best] + shift) * hop)
+                return float(bpms[best])
         if len(self.gaps) < 4:
             return 0.0
         gap = float(np.median(self.gaps))
@@ -324,6 +344,8 @@ class Listener:
         self.process = None
         self.running = True
         self.lock = threading.Lock()
+        self.heard_blocks = deque()  # what's been heard, for sampling it
+        self.heard_at = 0.0
         self.thread = threading.Thread(target=self._run, daemon=True)
         if self.command:
             self.thread.start()
@@ -339,6 +361,14 @@ class Listener:
     def clock(self):
         with self.lock:
             return self.analyser.clock() if self.analyser else None
+
+    def heard(self):
+        """The last HEARD_MEMORY seconds of the Mac's sound: (mono samples, their rate, the
+        monotonic time of the last one), or None before anything's been heard."""
+        with self.lock:
+            if not self.analyser or not self.heard_blocks:
+                return None
+            return np.concatenate(self.heard_blocks), self.analyser.rate, self.heard_at
 
     def groove(self, now):
         with self.lock:
@@ -366,7 +396,12 @@ class Listener:
                         raise OSError(self.process.stderr.read().decode().strip() or "audiotap stopped")
                     samples = np.frombuffer(data, np.float32)
                     with self.lock:
-                        self.analyser.feed(samples, time.monotonic())
+                        now = time.monotonic()
+                        self.analyser.feed(samples, now)
+                        self.heard_blocks.append(samples)
+                        self.heard_at = now
+                        if len(self.heard_blocks) * HOP > HEARD_MEMORY * self.analyser.rate:
+                            self.heard_blocks.popleft()
             except OSError as e:
                 if self.running:
                     print(f"Listening to the Mac's sound: {e}; trying again in {delay:.0f} s")

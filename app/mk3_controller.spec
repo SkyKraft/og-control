@@ -46,6 +46,8 @@ app = BUNDLE(
         "NSHighResolutionCapable": True,
         "NSAppleEventsUsageDescription": "OG Kontrol asks Spotify or Music what's playing, to show the song "
                                          "and its album art on the Maschine's screens.",
+        "NSMicrophoneUsageDescription": "OG Kontrol records from your audio input onto the Maschine's pads "
+                                        "when you hold Select and a pad.",
         "NSAudioCaptureUsageDescription": "OG Kontrol listens to the music your Mac plays so the "
                                           "Maschine's lights and screens can dance to the beat.",
     },

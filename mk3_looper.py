@@ -32,6 +32,8 @@ class Looper:
         self.pending = []         # overdubbed this time round: they join the layer next time
         self.beat = 0.5           # seconds, at the tempo when Sampling was last pressed
         self.title = ""           # a loaded beat's name
+        self.next = None          # a snapshot (mk3_song) to move to when the loop comes round
+        self.on_wrap = None       # called each time the loop comes round, before moving on
 
     @property
     def beats(self):
@@ -77,11 +79,33 @@ class Looper:
         offs = self.silence()
         self.beat, self.title = beat, title
         self.length = max(4, 4 * -(-max(h.beat for h in hits) // 4) if hits else 4) * beat
+        self.layers, self.pending = [self._layer(hits)], []
+        self.state, self.start, self.position = "playing", now, -1e-9
+        return offs
+
+    def add(self, hits, beat, now, title=""):
+        """Add a layer of Hits (a bassline, say) on top of what's playing, or play it on its
+        own if nothing is. Shift + Sampling takes it off again."""
+        if self.state not in ("playing", "overdub"):
+            return self.load(hits, beat, now, title)
+        self.layers.append(self._layer(hits))
+        return []
+
+    def _layer(self, hits):
         layer = []
         for h in hits:
-            layer += [Note(h.beat * beat, 0x90, h.note, h.velocity), Note(h.beat * beat + 0.08 * beat, 0x80, h.note, 0)]
+            start = h.beat * self.beat
+            layer += [Note(start, 0x90, h.note, h.velocity, h.drum),
+                      Note(start + h.length * self.beat, 0x80, h.note, 0, h.drum)]
         self._close(layer, self.length)
-        self.layers, self.pending = [layer], []
+        return layer
+
+    def restore(self, snapshot, now):
+        """Play a kept loop (mk3_song.snapshot) from now. Returns notes to send (offs)."""
+        offs = self.silence()
+        self.layers = [list(layer) for layer in snapshot["layers"]]
+        self.length, self.beat, self.title = snapshot["length"], snapshot["beat"], snapshot["title"]
+        self.pending, self.next = [], None
         self.state, self.start, self.position = "playing", now, -1e-9
         return offs
 
@@ -118,6 +142,15 @@ class Looper:
         if self.state not in ("playing", "overdub") or not self.length:
             return []
         position = (now - self.start) % self.length
+        moved = []
+        if position < self.position:  # round again
+            if self.on_wrap:
+                self.on_wrap()
+            if self.next and self.state == "playing":  # on to the next loop, from its start
+                next_up, wrapped_at = self.next, now - position
+                moved = self.restore(next_up, wrapped_at)
+                moved = [(status, note, vel, True) for status, note, vel in moved]
+                position = (now - self.start) % self.length
         due = []
         wrapped = position < self.position
         if wrapped and self.pending:  # round again: this time's overdub joins in
@@ -129,7 +162,7 @@ class Looper:
                 if (self.position < n.time <= position) if not wrapped else (n.time > self.position or n.time <= position):
                     due.append((n.time if n.time > self.position else n.time + self.length, n))
         self.position = position
-        messages = []
+        messages = moved
         for _, n in sorted(due):
             if n.status == 0x90:
                 if n.note in self.sounding:

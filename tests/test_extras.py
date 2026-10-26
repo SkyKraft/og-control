@@ -85,6 +85,29 @@ check("Pattern: a beat in the looper, and the kit on to play it",
 handle(fresh, Event("button", "shift", "press"), *press("pattern"), Event("button", "shift", "release"))
 check("Shift + Pattern: the next genre", fresh.looper.title, "TECHNO")
 
+# --- parts in key (Variation)
+steps = mk3_midi.SCALES[1][1]  # A minor
+for kind in mk3_patterns.PARTS:
+    for seed in range(20):
+        hits = mk3_patterns.part(kind, 9, steps, (0, 5, 3, 4), seed)
+        if not hits or any((h.note - 9) % 12 not in steps or h.drum for h in hits) or max(h.beat for h in hits) >= 8:
+            break
+    else:
+        continue
+    break
+check("bass, chords and melody: in the key, two bars, for the synth", (kind, seed), ("melody", 19))
+bass = mk3_patterns.part("bass", 9, steps, (0, 5, 3, 4), 1)
+check("the bass follows the chords (A, F, D, E on each)", [h.note % 12 for h in bass if h.beat in (0, 2, 4, 6)],
+      [9, 5, 2, 4])
+writer = mk3_midi.MidiBridge(FakeDevice(), FakeMidi())
+handle(writer, *press("keyboard"), *press("variation"))
+check("Variation: a bassline in the looper", (writer.looper.state, len(writer.looper.layers), writer.notice[1]),
+      ("playing", 1, "+ BASS"))
+handle(writer, *press("variation"), *press("variation"))
+check("then chords, then a melody, on top", (len(writer.looper.layers), writer.notice[1]), (3, "+ MELODY"))
+handle(writer, Event("button", "shift", "press"), *press("variation"), Event("button", "shift", "release"))
+check("Shift + Variation: the last one off", len(writer.looper.layers), 2)
+
 # --- the kit: filter, stutter, bounce
 kit = RealKit(open_stream=False)
 kit.play(36, 127, drum=True)
@@ -112,6 +135,22 @@ handle(bridge, Event("pad", 12, "release"), Event("button", "macro", "press"))
 check("holding Macro stutters the kit", bridge.kit.stutter is not None, True)
 handle(bridge, Event("button", "macro", "release"))
 check("letting go stops it", bridge.kit.stutter, None)
+
+# --- MIDI learn, per app
+learner = mk3_midi.MidiBridge(FakeDevice(), FakeMidi())
+learner.set_app("Logic Pro")
+handle(learner, Event("touch", "knob_2_touch", "press"), Event("encoder", "", "turn", 5),
+       Event("touch", "knob_2_touch", "release"))
+check("touch a knob, turn the encoder: it sends another CC", learner.knob_cc(1), 20)
+check("in the front app's own mapping, the default untouched",
+      (learner.profile, learner.profiles["Default"]["knobs"][1]), ("Logic Pro", 15))
+learner.midi_out.sent.clear()
+handle(learner, Event("knob", 2, "turn", 100))
+check("and the knob sends it", learner.midi_out.sent[-1][:2], [0xB0, 20])
+learner.set_app("Safari")
+check("another app: the default mapping", (learner.profile, learner.knob_cc(1)), ("Default", 15))
+learner.set_app("Logic Pro")
+check("back again: its own", learner.knob_cc(1), 20)
 
 # --- the remote
 asked = []

@@ -34,6 +34,17 @@ Creates a virtual MIDI port called "OG Kontrol" (an input and an output):
   - without Live: Shift + Play / Stop / Restart are play-pause / next / previous in Spotify
     or Music, and Volume + the encoder turns the Mac's volume
   - Events: a memory game on the pads (mk3_game)
+  - Variation (outside Step mode) adds a part in the key to the looper: a bassline, then
+    chords, then a melody, over one chord progression; Shift + Variation takes the last off
+  - MIDI learn: touch a knob and turn the encoder to change the CC it sends (shown above
+    it). Mappings are kept per app: whichever app is in front gets its own, set up the
+    first time you change one while it's in front (the app's Settings window edits them too)
+  - Arranger: song mode. The pads keep loops: an empty pad keeps the one playing, a kept
+    one plays next, Shift + pad adds it to the song (which plays in order), Select + pad
+    empties it; Shift + Arranger exports the song as a WAV and a MIDI file (mk3_song)
+  - Browser samples the Mac: the last two bars of what's playing, chopped onto the 16 pads
+    (Shift + Browser: back to the kit's drums). Hold Select and a pad to record onto it from
+    the audio input. In Keyboard mode, the last sample hit plays pitched (mk3_sampler)
   - Lock: Key Lock. Keyboard and Chords follow the key of whatever the Mac is playing
     (mk3_music hears it), so every pad fits the song
   - with music playing on the Mac and Live not playing, Note Repeat, the arpeggiator and
@@ -86,6 +97,8 @@ import mk3_live
 import mk3_looper
 import mk3_nowplaying
 import mk3_patterns
+import mk3_sampler
+import mk3_song
 import mk3_screens
 from mk3_dashboard import THEMES, Dashboard
 
@@ -94,6 +107,11 @@ BASE_NOTE = 36                  # bottom-left pad in drum mode
 KNOB_CCS = list(range(14, 22))  # undefined in the MIDI spec, so no DAW pre-assigns them
 ENCODER_CC = 22
 BUTTON_CCS = {"play": 102, "rec": 103, "stop": 104, "restart": 105, "tap": 106}  # also undefined
+DEFAULT_PROFILE = "Default"     # the CC mapping for any app without its own
+
+
+def default_mapping():
+    return {"knobs": list(KNOB_CCS), "encoder": ENCODER_CC, "buttons": dict(BUTTON_CCS)}
 KNOB_UNITS_PER_RANGE = 1000     # knob units for 0-127 (the knobs report 1000 per turn)
 FINE_DIVISOR = 8                # Shift held: 8x finer knobs
 ENCODER_STEP = 4                # CC change per encoder click (1 with Shift)
@@ -214,6 +232,19 @@ class MidiBridge:
         self.loop_drum = True          # the looper's note being sent is a drum
         self.bounce_start = None       # when the kit started bouncing to a file
         self.game = mk3_game.Game(device, self._game_sound)  # on Events
+        self.heard = None              # a function giving what the Mac has played lately (mk3_music)
+        self.recorder = mk3_sampler.Recorder()
+        self.recording_pad = None      # the pad being recorded onto, while Select's held
+        self.sample_names = [None] * 16  # what's on each of the kit's 16 places
+        self.notice = None             # (time, title, detail) for the screens to announce
+        self.next_part = 0             # Variation's next part (mk3_patterns.PARTS)
+        self.progression = None        # the chords the parts share, until the looper's empty
+        self.song = mk3_song.Song()
+        self.song_mode = False         # the pads are the song's loops (Arranger)
+        self.profiles = {DEFAULT_PROFILE: default_mapping()}  # CC mappings: app name -> mapping
+        self.app = None                # the app in front (None: unknown)
+        self.knobs_touched = set()     # knobs 1-8 with a finger on them
+        self.looper.on_wrap = self._song_wrap
 
     def velocity(self, raw):
         if self.fixed_velocity:
@@ -238,10 +269,7 @@ class MidiBridge:
 
     def _game_sound(self, pad):
         """The game plays each pad's drum from the built-in kit."""
-        if self.kit is None:
-            self.kit = mk3_kit.Kit()
-        self.kit.choose(self.kit_style)
-        self.kit.play(BASE_NOTE + pad_step(pad), 110, drum=True)
+        self.ensure_kit().play(BASE_NOTE + pad_step(pad), 110, drum=True)
 
     def clock(self):
         """(BPM, a beat's time, where it came from) to keep time by: Live while it plays,
@@ -365,6 +393,8 @@ class MidiBridge:
         self._loop_tick(time.monotonic())
         self._follow_key(time.monotonic())
         self.game.step(time.monotonic())
+        if self.recorder.too_long(time.monotonic()):
+            self._finish_take()
         if self.arpeggiating():
             return self._arp_tick(time.monotonic())
         if not self.repeating():
@@ -405,6 +435,8 @@ class MidiBridge:
         return 12 * (self.octave + 2 + octaves) + self.root + steps[index]
 
     def pad_color(self, pad):
+        if self.song_mode:
+            return mk3.COLORS[pad_step(pad)]
         if self.mode == "session":
             light = self.surface.pad_light(pad) if self.surface else None
             return light[0] if light else KEY_COLOR
@@ -415,7 +447,11 @@ class MidiBridge:
         return ROOT_COLOR if pad_step(pad) % len(SCALES[self.scale][1]) == 0 else KEY_COLOR
 
     def pad_state(self, pad):
-        """held (by you), playing (sent back by the DAW) or idle."""
+        """held (by you), playing (sent back by the DAW) or idle. In song mode: the loop
+        playing is held, the song's loops are playing."""
+        if self.song_mode:
+            slot = pad_step(pad)
+            return "held" if slot == self.song.playing else "playing" if slot in self.song.chain else "idle"
         if pad in self.held:
             return "held"
         if self.playing.intersection(self.pad_notes(pad)[:1]):
@@ -423,6 +459,8 @@ class MidiBridge:
         return "idle"
 
     def pad_label(self, pad):
+        if self.song_mode:
+            return self.song.label(pad_step(pad)) or "EMPTY"
         return self.note_label(self.pad_notes(pad))
 
     def drum_name(self, note):
@@ -436,7 +474,7 @@ class MidiBridge:
         if self.mode == "drums" and len(notes) == 1 and self.drum_name(notes[0]):
             return self.drum_name(notes[0])
         if self.mode == "drums" and len(notes) == 1 and self.kit_on:
-            return mk3_kit.describe(notes[0]).upper()
+            return self.sample_names[(notes[0] - BASE_NOTE) % 16] or mk3_kit.describe(notes[0]).upper()
         return chord_name(notes)
 
     def mode_detail(self):
@@ -462,7 +500,72 @@ class MidiBridge:
     def describe_mode(self):
         return f"{self.mode}: {self.mode_detail()}"
 
+    @property
+    def profile(self):
+        """The name of the CC mapping in use: the app in front's, if it has one."""
+        return self.app if self.app in self.profiles else DEFAULT_PROFILE
+
+    @property
+    def mapping(self):
+        return self.profiles[self.profile]
+
+    def knob_cc(self, k):
+        return self.mapping["knobs"][k]
+
+    def button_cc(self, name):
+        return self.mapping["buttons"].get(name, BUTTON_CCS[name])
+
+    def set_app(self, name):
+        """The app in front changed (from the menu bar app): its mapping, if it has one."""
+        if name != self.app:
+            before, self.app = self.profile, name
+            if self.profile != before:
+                self.announce("MAPPING", self.profile.upper())
+
+    def apply(self, change):
+        """A change from the app's Settings window: (name, value...)."""
+        name, *values = change
+        if name == "knobs":
+            profile, knobs = values
+            if profile in self.profiles:
+                for k, cc in enumerate(knobs):
+                    if cc is not None and 0 <= cc <= 127:
+                        self.profiles[profile]["knobs"][k] = cc
+                        self.knob_sent[k] = None
+        elif name == "add_profile" and values[0] not in self.profiles:
+            self.profiles[values[0]] = default_mapping()
+        elif name == "remove_profile" and values[0] != DEFAULT_PROFILE:
+            self.profiles.pop(values[0], None)
+        elif name in ("channel", "curve", "kit_style", "pattern_genre") and SETTINGS["bridge"][name](values[0]):
+            setattr(self, name, values[0])
+        else:
+            return
+        print(f"settings: {name} {values}")
+        self.refresh_pads()
+        self.refresh_buttons()
+
+    def public_settings(self):
+        """What the Settings window shows."""
+        return {"kit_style": self.kit_style, "pattern_genre": self.pattern_genre, "channel": self.channel,
+                "curve": self.curve, "profile": self.profile, "app": self.app,
+                "profiles": {name: {"knobs": list(m["knobs"])} for name, m in self.profiles.items()}}
+
+    def learn(self, k, step):
+        """Encoder turned while knob k+1 is touched: that knob sends another CC, in the front
+        app's own mapping (made from the default the first time)."""
+        if self.app and self.app not in self.profiles:
+            self.profiles[self.app] = {key: (list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v)
+                                       for key, v in self.mapping.items()}
+        knobs = self.mapping["knobs"]
+        knobs[k] = min(127, max(0, knobs[k] + step))
+        self.knob_sent[k] = None  # the next turn sends its value on the new CC
+        print(f"knob {k + 1}: CC {knobs[k]} ({self.profile})")
+
     def handle(self, ev):
+        if ev.kind == "touch" and ev.target.startswith("knob_"):
+            k = int(ev.target.split("_")[1])
+            (self.knobs_touched.add if ev.action == "press" else self.knobs_touched.discard)(k)
+            return
         if ev.kind == "pad":
             self._pad(ev)
         elif ev.kind == "knob":
@@ -535,8 +638,8 @@ class MidiBridge:
             self.playing.discard(number)
         elif status == 0xB0 and number in (120, 123):  # all sound off / all notes off
             self.playing.clear()
-        elif status == 0xB0 and number in BUTTON_CCS.values():
-            name = next(name for name, cc in BUTTON_CCS.items() if cc == number)
+        elif status == 0xB0 and number in self.mapping["buttons"].values():
+            name = next(name for name, cc in self.mapping["buttons"].items() if cc == number)
             self.feedback[name] = value > 0
             self.refresh_buttons()
             return True
@@ -568,6 +671,14 @@ class MidiBridge:
         """Pads are bright while held or played back by the DAW. In keyboard and chord
         modes the rest stay dim to show the layout, with root notes in orange."""
         for pad in range(16):
+            if self.song_mode:  # kept loops dim, the one playing (or next) bright
+                slot = pad_step(pad)
+                if self.song.slots[slot] is None:
+                    self.device.set_pad(pad, None)
+                else:
+                    bright = slot in (self.song.playing, self.song.queued)
+                    self.device.set_pad(pad, mk3.COLORS[slot], bright=bright)
+                continue
             if self.mode in ("session", "step"):
                 light = None
                 if self.surface:
@@ -598,6 +709,7 @@ class MidiBridge:
         self.device.set_button("file", LIGHT_ON if self.kit_on else LIGHT_DIM)
         self.device.set_button("lock", LIGHT_ON if self.key_lock else LIGHT_DIM)
         self.device.set_button("events", LIGHT_ON if self.game.active else LIGHT_DIM)
+        self.device.set_button("arranger", LIGHT_ON if self.song_mode else LIGHT_DIM)
         self.device.set_button("macro", (LIGHT_ON if "macro" in self.buttons_down else LIGHT_DIM) if self.kit_on else 0)
         loop = self.looper.state
         self.device.set_button("pattern", LIGHT_ON if self.looper.title else LIGHT_DIM)
@@ -700,10 +812,147 @@ class MidiBridge:
             self.looper.record(0x90 if message[0] == 0x90 and message[2] else 0x80, message[1], message[2],
                                time.monotonic(), drum=self.mode == "drums")
         if self.kit_on and message[0] == 0x90 and message[2]:  # the built-in kit plays it too
-            if self.kit is None:
-                self.kit = mk3_kit.Kit()
-            self.kit.choose(self.kit_style)
-            self.kit.play(message[1], message[2], drum=self.loop_drum if self.from_loop else self.mode == "drums")
+            self.ensure_kit().play(message[1], message[2], drum=self.loop_drum if self.from_loop else self.mode == "drums")
+
+    def ensure_kit(self):
+        """The built-in kit, opened the first time it's needed, with any saved samples."""
+        if self.kit is None:
+            self.kit = mk3_kit.Kit()
+            for i, samples in enumerate(mk3_sampler.load()):
+                if samples is not None and self.sample_names[i]:
+                    self.kit.set_sample(i, samples)
+        self.kit.choose(self.kit_style)
+        return self.kit
+
+    def announce(self, title, detail=""):
+        self.notice = (time.monotonic(), title, detail)
+        print(f"{title.lower()}: {detail.lower()}")
+
+    def sample_index(self, pad):
+        """The kit's place (0-15) a pad plays in drum mode."""
+        return (self.drum_base + pad_step(pad) - BASE_NOTE) % 16
+
+    def sample_the_mac(self):
+        """Chop the last two bars of whatever the Mac's playing onto the pads."""
+        heard = self.heard() if self.heard else None
+        if not heard:
+            self.announce("NOTHING HEARD", "PLAY SOMETHING ON THE MAC FIRST")
+            return
+        clock = self.music_clock() if self.music_clock else None
+        slices, description = mk3_sampler.chop(*heard, clock=clock)
+        if not slices:
+            self.announce("NOTHING HEARD", "PLAY SOMETHING ON THE MAC FIRST")
+            return
+        kit = self.ensure_kit()
+        for i, samples in enumerate(slices):
+            kit.set_sample(i, samples)
+            self.sample_names[i] = f"SLICE {i + 1}"
+        kit.play_keys(slices[0])
+        self.kit_on, self.mode = True, "drums"
+        mk3_sampler.in_background(lambda: [mk3_sampler.save(i, x) for i, x in enumerate(slices)], lambda _: None)
+        self.announce("SAMPLED", description)
+
+    def _song_pad(self, slot):
+        """A pad in song mode: keep, queue, add to the song, or empty a loop."""
+        song = self.song
+        if "select" in self.buttons_down:
+            song.clear(slot)
+            self.announce("EMPTIED", f"PAD {slot + 1}")
+        elif song.slots[slot] is None:
+            kept = mk3_song.snapshot(self.looper)
+            if kept:
+                song.keep(slot, kept)
+                self.announce("KEPT", f"{kept['title'] or 'THE LOOP'} ON PAD {slot + 1}")
+            else:
+                self.announce("NOTHING TO KEEP", "MAKE A LOOP FIRST: SAMPLING, PATTERN OR VARIATION")
+        elif self.shift:
+            song.chain.append(slot)
+            self.announce("ADDED TO THE SONG", f"PART {len(song.chain)}: {song.label(slot)}")
+        elif self.looper.state in ("playing", "overdub"):
+            self.looper.next, song.queued = song.slots[slot], slot
+        else:
+            self.from_loop = True
+            for message in self.looper.restore(song.slots[slot], time.monotonic()):
+                self._send(*message)
+            self.from_loop = False
+            song.playing = slot
+        self.refresh_pads()
+
+    def _song_wrap(self):
+        """The loop's come round: on to the queued loop, or the song's next part."""
+        song = self.song
+        if song.queued is not None:
+            song.playing, song.queued = song.queued, None
+        elif (following := song.next_after(song.playing)) is not None and song.slots[following]:
+            self.looper.next, song.playing = song.slots[following], following
+        self.refresh_pads()
+
+    def export_song(self):
+        """Shift + Arranger: the song (or the loop playing) as a WAV and a MIDI file."""
+        sections = self.song.sections(mk3_song.snapshot(self.looper))
+        if not sections:
+            self.announce("NOTHING TO EXPORT", "MAKE A LOOP OR A SONG FIRST")
+            return
+        kit = self.ensure_kit()
+        style, samples, keys = self.kit_style, list(kit.samples), kit.keys_sample
+        self.announce("EXPORTING", f"{len(sections)} PART{'S' if len(sections) > 1 else ''}")
+        mk3_sampler.in_background(lambda: mk3_song.export(sections, style, samples, keys),
+                                  lambda path: self.announce("EXPORTED", path.name.upper() if path else "NOTHING"))
+
+    def add_part(self, undo=False):
+        """Variation: the next part (bass, chords, melody) in the key, over the loop."""
+        if undo:
+            self.from_loop = True
+            for message in self.looper.undo():
+                self._send(*message)
+            self.from_loop = False
+            self.next_part = max(0, self.next_part - 1)
+            if self.looper.state == "empty":
+                self.progression, self.next_part = None, 0
+            return
+        if self.looper.state == "empty":
+            self.progression, self.next_part = None, 0
+        if self.progression is None:
+            self.progression = mk3_patterns.PROGRESSIONS[int(time.monotonic() * 1000) % len(mk3_patterns.PROGRESSIONS)]
+        kind = mk3_patterns.PARTS[self.next_part % len(mk3_patterns.PARTS)]
+        self.next_part += 1
+        steps = SCALES[self.scale][1]
+        if len(steps) != 7:  # the parts need a 7-note scale: the pentatonics and blues take major or minor
+            steps = SCALES[1 if self.scale in (4, 6) else 0][1]
+        hits = mk3_patterns.part(kind, self.root, steps, self.progression)
+        self.from_loop = True
+        for message in self.looper.add(hits, 60 / self.tempo(), time.monotonic(), kind.upper()):
+            self._send(*message)
+        self.from_loop = False
+        if not (self.surface and self.surface.active):
+            self.kit_on = True
+        names = " ".join(chord_name([mk3_patterns.scale_note(d + t, self.root, steps, 4) for t in (0, 2, 4)])
+                         for d in self.progression)
+        self.announce(f"+ {kind.upper()}", f"{NOTE_NAMES[self.root]} {SCALES[self.scale][0].upper()}  /  {names}")
+
+    def clear_samples(self):
+        kit = self.ensure_kit()
+        for i in range(16):
+            kit.set_sample(i, None)
+        self.sample_names = [None] * 16
+        mk3_sampler.in_background(mk3_sampler.forget, lambda _: None)
+        self.announce("SAMPLES CLEARED", f"BACK TO THE {self.kit_style} KIT")
+
+    def _finish_take(self):
+        """Select (or the pad) let go: the recording goes on its pad."""
+        pad, self.recording_pad = self.recording_pad, None
+        take = self.recorder.stop()
+        if take is None:
+            self.announce("NOTHING RECORDED", self.recorder.error or "THE INPUT WAS SILENT")
+            return
+        i = self.sample_index(pad)
+        kit = self.ensure_kit()
+        kit.set_sample(i, take)
+        kit.play_keys(take)
+        self.sample_names[i] = f"REC {i + 1}"
+        self.kit_on = True
+        mk3_sampler.in_background(lambda: mk3_sampler.save(i, take), lambda _: None)
+        self.announce("RECORDED", f"{len(take) / mk3_kit.RATE:.1f} S ONTO PAD {i + 1}")
 
     def close_kit(self):
         if self.bounce_start:
@@ -714,8 +963,7 @@ class MidiBridge:
 
     def _bounce(self):
         """Start bouncing the built-in kit to a WAV, or finish the one going."""
-        if self.kit is None:
-            self.kit = mk3_kit.Kit()
+        self.ensure_kit()
         if self.bounce_start is None:
             self.kit.start_bounce()
             self.bounce_start = time.monotonic()
@@ -727,6 +975,19 @@ class MidiBridge:
 
     def _pad(self, ev):
         pad = ev.target
+        if self.song_mode:
+            if ev.action == "hit":
+                self._song_pad(pad_step(pad))
+            return
+        if "select" in self.buttons_down and ev.action == "hit" and self.recording_pad is None:
+            self.recording_pad = pad  # Select + pad: record onto it from the input
+            self.recorder.start()
+            self.announce("RECORDING", f"ONTO PAD {self.sample_index(pad) + 1}  /  LET GO TO STOP")
+            return
+        if pad == self.recording_pad:
+            if ev.action == "release":
+                self._finish_take()
+            return
         if self.game.active:  # the pads are the game's
             if ev.action == "hit" and not self.game.restart_if_over(time.monotonic()):
                 self.game.hit(pad, time.monotonic())
@@ -743,6 +1004,8 @@ class MidiBridge:
                     self._send(0x90, note, vel)
             self.held[pad] = notes
             self.pad_velocity[pad] = vel
+            if self.mode == "drums" and self.kit_on and self.kit and self.kit.samples[self.sample_index(pad)] is not None:
+                self.kit.play_keys(self.kit.samples[self.sample_index(pad)])  # Keyboard plays it next
             self.pressure[pad] = 0
             if notes:
                 self.last_hit = (pad, notes, vel, self.note_label(notes))
@@ -821,6 +1084,21 @@ class MidiBridge:
             else:
                 self.kit_on = not self.kit_on
             print(f"built-in kit: {self.kit_style if self.kit_on else 'off'}")
+        elif down and name == "variation":  # a part in key on the looper (Shift: take one off)
+            self.add_part(undo=self.shift)
+        elif down and name == "arranger":
+            if "select" in self.buttons_down:
+                self.song.chain = []
+                self.announce("SONG EMPTIED", "THE LOOPS ARE STILL ON THE PADS")
+            elif self.shift:
+                self.export_song()
+            else:
+                self.song_mode = not self.song_mode
+                print(f"song mode {'on' if self.song_mode else 'off'}")
+        elif down and name == "browser":  # sample the Mac (Shift: back to the drums)
+            self.clear_samples() if self.shift else self.sample_the_mac()
+        elif not down and name == "select" and self.recording_pad is not None:
+            self._finish_take()
         elif down and name == "events":  # the memory game, on or off
             if self.game.active:
                 self.game.stop()
@@ -855,7 +1133,7 @@ class MidiBridge:
                 else:
                     self.kit.stop_stutter()
         elif name in BUTTON_CCS:
-            self._cc(BUTTON_CCS[name], 127 if down else 0)
+            self._cc(self.button_cc(name), 127 if down else 0)
         elif down and name in MODE_BUTTONS:
             mode = MODE_BUTTONS[name]
             if mode == self.mode and mode != "drums":  # same button again: next scale
@@ -900,11 +1178,14 @@ class MidiBridge:
         self.knob_levels[k] = min(127.0, max(0.0, self.knob_levels[k] + ev.value * scale))
         value = round(self.knob_levels[k])
         if value != self.knob_sent[k]:
-            self._cc(KNOB_CCS[k], value)
+            self._cc(self.knob_cc(k), value)
             self.knob_sent[k] = value
         self.show_level(value, mk3.COLORS[2 * k])
 
     def _encoder(self, ev):
+        if self.knobs_touched:  # MIDI learn: the touched knob's CC
+            self.learn(min(self.knobs_touched) - 1, ev.value)
+            return
         if "volume" in self.buttons_down and not (self.surface and self.surface.active):
             mk3_nowplaying.change_volume(3 * ev.value)  # the Mac's volume
             return
@@ -921,7 +1202,7 @@ class MidiBridge:
         value = min(127, max(0, self.encoder_value + ev.value * step))
         if value != self.encoder_value:
             self.encoder_value = value
-            self._cc(ENCODER_CC, value)
+            self._cc(self.mapping["encoder"], value)
 
     def _cc(self, cc, value):
         self._send(0xB0, cc, value)
@@ -949,6 +1230,7 @@ SETTINGS = {  # what's remembered between runs, and how to check a loaded value 
         "fixed_velocity": lambda v: isinstance(v, bool),
         "repeat_rate": lambda v: v in range(len(REPEAT_RATES)),
         "channel": lambda v: v in range(16),
+        "curve": lambda v: isinstance(v, (int, float)) and 0.1 <= v <= 1.0,
         "knob_levels": lambda v: isinstance(v, list) and len(v) == 8,
         "knob_sent": lambda v: isinstance(v, list) and len(v) == 8,
         "encoder_value": lambda v: v in range(128),
@@ -958,6 +1240,8 @@ SETTINGS = {  # what's remembered between runs, and how to check a loaded value 
         "key_lock": lambda v: isinstance(v, bool),
         "pattern_genre": lambda v: v in mk3_patterns.GENRES,
         "game_best": lambda v: isinstance(v, int) and v >= 0,
+        "sample_names": lambda v: isinstance(v, list) and len(v) == 16,
+        "profiles": lambda v: isinstance(v, dict) and DEFAULT_PROFILE in v,
         "kit_style": lambda v: v in mk3_kit.KITS,
         "arp_pattern": lambda v: v in range(len(ARP_PATTERNS)),
         "arp_rate": lambda v: v in range(len(REPEAT_RATES)),
@@ -1085,6 +1369,7 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
         show.power_up = dashboard.power_up  # ...or power on in time with the built-in show
     song = mk3_nowplaying.NowPlaying()
     bridge.song_key = lambda: show.listener.key() if show.listener else None  # Key Lock
+    bridge.heard = lambda: show.listener.heard() if show.listener else None  # Sample the Mac
     bridge.music_clock = lambda: show.listener.clock() if show.listener and not show.playing else None  # Jam Sync
     if dashboard:
         dashboard.now_playing = lambda: song.track
@@ -1096,6 +1381,7 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
         bridge.refresh_buttons()
         next_check = time.monotonic() + PRESENCE_EVERY
         theme_seen = None
+        next_publish = 0.0
         while not stop.is_set():
             status.update(mk3=device.connected, live=bool(live and live.connected), mode=bridge.describe_mode())
             try:
@@ -1127,6 +1413,13 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
                         bridge.refresh_buttons()
                     if changes and dashboard:
                         dashboard.live_changed(changes)
+                while show_options.get("requests"):  # from the app's Settings window
+                    bridge.apply(show_options["requests"].pop(0))
+                if show_options.get("front_app"):
+                    bridge.set_app(show_options["front_app"])
+                if time.monotonic() > next_publish:
+                    next_publish = time.monotonic() + 0.5
+                    status["settings"] = bridge.public_settings()
                 if show_options.get("theme") != theme_seen and show_options.get("theme") in THEMES:
                     bridge.theme = show_options["theme"]  # chosen in the app's menu
                 show_options["theme"] = theme_seen = bridge.theme

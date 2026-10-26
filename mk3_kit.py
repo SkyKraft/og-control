@@ -137,6 +137,9 @@ class Kit:
         self.style = KITS[0]
         self.drums = drums(self.style)
         self.melodic = {}
+        self.samples = [None] * 16  # sampled pads, in place of drums (mk3_sampler)
+        self.keys_sample = None     # the sample Keyboard and Chords play pitched, or None
+        self.keys_cache = {}
         self.voices = []          # [samples, position, gain]
         self.lock = threading.Lock()
         self.stream = None
@@ -168,10 +171,28 @@ class Kit:
         if style != self.style:
             self.style, self.drums, self.melodic = style, drums(style), {}
 
+    def set_sample(self, pad_index, samples):
+        """Put a sample on a drum's place (0-15: as notes 36-51), or None to take it off."""
+        self.samples[pad_index] = samples
+        if samples is None and self.keys_sample is not None and not any(s is not None for s in self.samples):
+            self.play_keys(None)
+
+    def play_keys(self, samples):
+        """Play `samples` pitched in Keyboard and Chords (None: the synth again)."""
+        if samples is not self.keys_sample:
+            self.keys_sample, self.keys_cache = samples, {}
+
     def sound(self, note, drum):
-        """The samples for a note: a drum (by its place in the 16) or the synth at its pitch."""
+        """The samples for a note: a drum or sample (by its place in the 16), or the synth
+        (or the chosen sample, pitched) at its pitch."""
         if drum:
-            return self.drums[(note - 36) % 16]
+            sample = self.samples[(note - 36) % 16]
+            return sample if sample is not None else self.drums[(note - 36) % 16]
+        if self.keys_sample is not None:
+            if note not in self.keys_cache:
+                import mk3_sampler
+                self.keys_cache[note] = mk3_sampler.pitched(self.keys_sample, note - 60)
+            return self.keys_cache[note]
         if note not in self.melodic:
             self.melodic[note] = synth(self.style, note)
         return self.melodic[note]
