@@ -1,9 +1,12 @@
 """A light show on every light of the MK3, with its own soundtrack: ten seconds that play
 when the bridge starts, then on a loop (silently) whenever nobody's touched the MK3 for a
-minute. One score drives both, so the lights dance to the music: a heartbeat ripples out
-from the pads, an arpeggio spirals around them, snares send shockwaves across the panel,
-a snare roll builds up, and after a breath of darkness it drops into a white flash and a
-rainbow explosion. With music playing on the Mac, the lights dance to that instead
+minute. One score drives both, so the lights dance to the music, and it keeps in step with
+the screens' power-on (mk3_dashboard): a heartbeat ripples out from the pads while the
+panel breathes; the arpeggio draws the pads in one by one round a spiral as a scan sweeps
+the panel; snares send shockwaves across it while the left-hand buttons check in one row
+at a time and the display buttons count up; a snare roll charges everything; and after a
+breath of darkness it drops into a white flash and a rainbow explosion, and the pads land
+in their colours. Each time round the idle loop the colours move on and the pads mirror. With music playing on the Mac, the lights dance to that instead
 (mk3_music).
 
 The sound is synthesized with numpy (no samples), cached as a WAV and played with afplay.
@@ -308,20 +311,34 @@ def pitch_hue(pitch):
     return (pitch % 12) * 7 % 12 * 16 / 12
 
 
+CHECKLIST = [[41 + mk3.BUTTON_LEDS.index(name) for name in row] for row in
+             (("channel", "plugin"), ("arranger", "mixer"), ("browser", "sampling"), ("arrow_left", "arrow_right"),
+              ("file", "settings"), ("auto", "macro"))]  # the left-hand buttons, a row at a time
+CHECK_IN = 4.4         # when the first row checks in, with the screens' diagnostics
+CHECK_EVERY = 0.2
+
+
 class Frame:
     """Every light's colour (a hue 0-16 round the MK3's 16 colours, or WHITE) and level (0-1).
-    Where effects overlap, the brightest wins."""
+    Where effects overlap, the brightest wins. `shift` moves every colour round the wheel."""
 
-    def __init__(self):
+    def __init__(self, shift=0.0):
         self.level = [0.0] * len(PLACES)
         self.hue = [0.0] * len(PLACES)
+        self.shift = shift
 
     def light(self, i, hue, level):
         if level > self.level[i]:
-            self.level[i], self.hue[i] = min(level, 1.0), hue
+            self.level[i], self.hue[i] = min(level, 1.0), hue if hue == WHITE else (hue + self.shift) % 16
 
     def scale(self, amount):
         self.level = [level * amount for level in self.level]
+
+    def mirror(self):
+        """Left for right: the pads' columns and the strip."""
+        for values in (self.level, self.hue):
+            values[:16] = [values[p // 4 * 4 + 3 - p % 4] for p in PADS]
+            values[16:41] = values[16:41][::-1]
 
     def encode(self):
         """The MK3's values: (strip, pads, buttons) for MaschineMK3.show_frame."""
@@ -337,9 +354,10 @@ class Frame:
         return values[16:41], values[:16], values[41:]
 
 
-def frame(t):
-    """The lights `t` seconds into the show."""
-    f = Frame()
+def frame(t, variant=0):
+    """The lights `t` seconds into the show; `variant` (the idle loop's count) moves the
+    colours on and mirrors every other time round."""
+    f = Frame(shift=variant * 5 % 16)
     if t < 2.0:
         ignition(f, t)
     elif t < 4.0:
@@ -350,6 +368,8 @@ def frame(t):
         build(f, t)
     elif t >= DROP:
         drop(f, t)
+    if variant % 2:
+        f.mirror()
     return f.encode()
 
 
@@ -367,6 +387,44 @@ def ignition(f, t):
         f.light(i, 0, 0.7 * min(1, max(0, swell * 8 - n)))
     for i in ENCODER:
         f.light(i, 0, SCORE.env("kick", t, 0.2))
+    breath = SCORE.env("kick", t, 0.35)
+    for i in SINGLE:  # the whole panel breathes with the heartbeat
+        f.light(i, 0, 0.5 * breath * min(1.0, t / 0.6))
+
+
+def drawn_pads(f, t, level=0.4):
+    """The pads the arpeggio has drawn in so far, round the spiral, staying lit: the pad
+    grid assembling, as the screens draw their wireframes."""
+    for k, n in enumerate(SCORE.kinds["arp"][:16]):
+        if n.time <= t:
+            f.light(SPIRAL[k], pitch_hue(n.pitch), level)
+
+
+def scan(f, t, start, period=BEAT, width=10):
+    """A band of light sweeping the white buttons left to right, once a beat."""
+    front = ((t - start) % period) / period * 115 - 8
+    for i in SINGLE:
+        closeness = 1 - abs(PLACES[i][0] - front) / width
+        if closeness > 0:
+            f.light(i, 0, 0.95 * closeness)
+
+
+def checklist(f, t, level=0.75):
+    """The left-hand buttons checking in a row at a time, the newest flashing."""
+    for row, lights in enumerate(CHECKLIST):
+        begin = CHECK_IN + CHECK_EVERY * row
+        if t >= begin:
+            fresh = math.exp(-(t - begin) / 0.15)
+            for i in lights:
+                f.light(i, 0, level + (1 - level) * fresh)
+
+
+def counter(f, t, start=4.2):
+    """The display buttons filling up as the screens' boot counter climbs to 100."""
+    progress = min(1.0, max(0.0, (t - start) / (GAP - 0.15 - start)))
+    for n, i in enumerate(DISPLAYS):
+        if n < progress * 8:
+            f.light(i, 0, 0.8)
 
 
 def arp_on_pads(f, t, scale=1.0):
@@ -387,6 +445,8 @@ def spiral(f, t):
     """The arpeggio spirals round the pads in its notes' colours, kicks flash the strip and
     the group buttons, and every hat twinkles a random button."""
     arp_on_pads(f, t)
+    drawn_pads(f, t)
+    scan(f, t, 2.0)
     hue = pitch_hue(chord_at(t)[0])
     kick_level = SCORE.env("kick", t, 0.12)
     for i in STRIP:
@@ -429,6 +489,8 @@ def rainbow(f, t):
         f.light(i, (PLACES[i][0] / 6 + t * 6) % 16, max(0.04, 1 - abs(PLACES[i][0] - front) / 16) ** 2)
     chase(f, t, 4.0, hue_speed=10)
     shockwave(f, t, "snare")
+    checklist(f, t)
+    counter(f, t)
 
 
 def build(f, t):
@@ -454,6 +516,8 @@ def build(f, t):
     f.light(ENCODER[spin % 4], (spin * 3) % 16, 1.0)
     for n, i in enumerate(DISPLAYS):
         f.light(i, 0, 0.8 if n < p * 8 else 0)
+    checklist(f, t, 0.5 + 0.5 * roll)  # everything checked in, charging with the roll
+    counter(f, t)
 
 
 def drop(f, t):
@@ -473,7 +537,13 @@ def drop(f, t):
             f.light(i, (abs(j - 12) + age * 10) % 16, 0.6)
     for age_note, n in SCORE.recent("sparkle", t, 0.8):
         f.light(15 - n.step * 2 if n.step < 8 else 0, pitch_hue(n.pitch), 2 * n.vel * math.exp(-age_note / 0.3))
-    f.scale(max(0.0, 1 - age / (LENGTH - DROP)) ** 1.3)
+    f.scale(max(0.0, 1 - age / (LENGTH - DROP - 0.1)) ** 1.1)
+    land = min(1.0, max(0.0, (age - 0.5) / 0.4))
+    fade = min(1.0, max(0.0, (LENGTH - 0.15 - t) / 0.5))
+    if land > 0:  # the pads land in their own colours, the HUD online, round the spiral, then go
+        for k, pad in enumerate(SPIRAL):
+            if land * 16 > k:
+                f.light(pad, pad, 0.9 * fade)
 
 
 # --- playing it
@@ -505,6 +575,7 @@ class LightShow:
         self.player = None
         self.listener = None    # mk3_music.Listener, while options["music"]
         self.next_frame = 0.0
+        self.rounds = 0
         self.last_activity = 0.0
 
     @property
@@ -517,6 +588,7 @@ class LightShow:
         self.stop(now)
         self.device.lights_held = True
         self.loop, self.dancing, self.screens, self.next_frame = loop, dance, screens, 0.0
+        self.rounds = 1 if loop else 0  # times round the idle loop: each looks a little different
         self.player = play_sound() if sound and self.options.get("sound") else None
         self.start_time = now + (SOUND_LATENCY if self.player else 0.0)
         self._power_up()
@@ -600,8 +672,9 @@ class LightShow:
                 self.stop(now)
                 return
             self.start_time += LENGTH * (t // LENGTH)
+            self.rounds += int(t // LENGTH)
             t %= LENGTH
             self._power_up()
         if now >= self.next_frame:
             self.next_frame = now + 1 / FPS
-            self.device.show_frame(*frame(max(t, 0.0)))
+            self.device.show_frame(*frame(max(t, 0.0), self.rounds if self.loop else 0))
