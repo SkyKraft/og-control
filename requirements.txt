@@ -1,0 +1,9 @@
+hidapi>=0.14
+python-rtmidi>=1.5
+pillow>=10.1
+pyusb>=1.2
+libusb-package>=1.0.26
+numpy>=1.24
+python-osc>=1.8
+sounddevice>=0.4.6
+soundfile>=0.12

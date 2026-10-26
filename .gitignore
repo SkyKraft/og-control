@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+mk3_settings.json
+mk3_settings.tmp
+tests/output/
+build/
+dist/
+.DS_Store

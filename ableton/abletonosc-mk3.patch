@@ -1,0 +1,54 @@
+diff --git a/abletonosc/device.py b/abletonosc/device.py
+index 19c0681..0288bb7 100644
+--- a/abletonosc/device.py
++++ b/abletonosc/device.py
+@@ -140,3 +140,13 @@ class DeviceHandler(AbletonOSCHandler):
+         self.osc_server.add_handler("/live/device/get/parameter/name", create_device_callback(device_get_parameter_name))
+         self.osc_server.add_handler("/live/device/start_listen/parameter/value", create_device_callback(device_get_parameter_value_listener, include_ids = True))
+         self.osc_server.add_handler("/live/device/stop_listen/parameter/value", create_device_callback(device_get_parameter_remove_value_listener, include_ids = True))
++
++        #--------------------------------------------------------------------------------
++        # MK3 addition: the names of a Drum Rack's filled pads, as note, name pairs
++        #--------------------------------------------------------------------------------
++        def device_get_drum_pad_names(device, params: Tuple[Any] = ()):
++            if not device.can_have_drum_pads:
++                return ()
++            return tuple(v for pad in device.drum_pads if len(pad.chains) for v in (pad.note, pad.name))
++
++        self.osc_server.add_handler("/live/device/get/drum_pads/name", create_device_callback(device_get_drum_pad_names))
+diff --git a/abletonosc/handler.py b/abletonosc/handler.py
+index 55d4913..3300921 100644
+--- a/abletonosc/handler.py
++++ b/abletonosc/handler.py
+@@ -111,6 +111,16 @@ class AbletonOSCHandler(Component):
+         Clears all listener functions, to prevent listeners continuing to report after a reload.
+         """
+         for listener_key in list(self.listener_functions.keys())[:]:
+-            target = self.listener_objects[listener_key]
++            # MK3 fix: mixer (volume/pan) and device parameter listeners don't record their
++            # object, which made a reload crash halfway and leave AbletonOSC with no handlers.
++            target = self.listener_objects.get(listener_key)
+             prop, params = listener_key
+-            self._stop_listen(target, prop, params)
++            try:
++                if target is None:
++                    del self.listener_functions[listener_key]
++                else:
++                    self._stop_listen(target, prop, params)
++            except Exception as e:
++                self.logger.warning("Couldn't remove listener %s: %s" % (str(listener_key), e))
++                self.listener_functions.pop(listener_key, None)
++                self.listener_objects.pop(listener_key, None)
+diff --git a/abletonosc/osc_server.py b/abletonosc/osc_server.py
+index 4101817..5766ce9 100644
+--- a/abletonosc/osc_server.py
++++ b/abletonosc/osc_server.py
+@@ -12,7 +12,7 @@ import traceback
+ 
+ class OSCServer:
+     def __init__(self,
+-                 local_addr: Tuple[str, int] = ('0.0.0.0', OSC_LISTEN_PORT),
++                 local_addr: Tuple[str, int] = ('127.0.0.1', OSC_LISTEN_PORT),
+                  remote_addr: Tuple[str, int] = ('127.0.0.1', OSC_RESPONSE_PORT)):
+         """
+         Class that handles OSC server responsibilities, including support for sending

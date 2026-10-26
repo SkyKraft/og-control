@@ -1,0 +1,3 @@
+# For the menu bar app and building it (scripts/build_app.sh), on top of ../requirements.txt
+rumps==0.4.0
+pyinstaller==6.22.3
