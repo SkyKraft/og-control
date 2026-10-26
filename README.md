@@ -45,7 +45,7 @@ custom firmware involved: it's a Mac menu bar app (or a Python program, from sou
 - **Arpeggiator** (Auto): hold pads or chords and they play one note at a time, up, down,
   up-down, random or as played (Shift + Auto), at Note Repeat's rates (Auto + encoder),
   locked to Live's grid while it plays.
-- **Looper** (Sampling): record what you play, press again and it loops in whole beats,
+- **Looper** (Sampling): record what you play, press again and it loops in whole bars,
   again to overdub a layer, again to stop overdubbing. Shift + Sampling takes the last
   layer off. Loops play through MIDI and the built-in kit.
 - **Sample the Mac** (Browser): the last two bars of whatever the Mac is playing, chopped

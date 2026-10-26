@@ -28,7 +28,15 @@ loop.record(0x90, 36, 100, 10.0)
 loop.record(0x80, 36, 0, 10.1)
 loop.record(0x90, 38, 90, 10.5)  # held over the end
 loop.press(11.9, tempo=120)
-check("stopping recording sets the length in whole beats (1.9 s: 4 beats)", (loop.state, loop.length), ("playing", 2.0))
+check("stopping recording sets the length in whole bars (1.9 s: 4 beats)", (loop.state, loop.length), ("playing", 2.0))
+bars = mk3_looper.Looper()
+bars.press(0.0, tempo=120)
+bars.press(2.5, tempo=120)  # 5 beats played: a bar, not 5 beats
+check("5 beats played: a bar", bars.length, 2.0)
+bars = mk3_looper.Looper()
+bars.press(0.0, tempo=120)
+bars.press(3.2, tempo=120)  # 6.4 beats: two bars
+check("6.4 beats played: two bars", bars.length, 4.0)
 played = run(loop, 11.9, 15.95)
 kicks = [t for t, s, n in played if n == 36 and s == 0x90]
 check(f"it plays round and round, on time ({kicks})", kicks, [11.9, 13.9, 15.9])

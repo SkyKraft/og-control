@@ -24,7 +24,7 @@ Creates a virtual MIDI port called "OG Kontrol" (an input and an output):
   - Auto turns the arpeggiator on: held pads (or chords) play one note at a time at the
     Note Repeat rates, locked to Live's grid. Shift + Auto: next pattern (up, down,
     up-down, random, as played); turn the encoder while holding Auto for the rate
-  - Sampling loops what you play: record, then again to loop it (in whole beats), again to
+  - Sampling loops what you play: record, then again to loop it (in whole bars), again to
     overdub, again to stop overdubbing; Shift + Sampling takes the last layer off
   - Pattern loads a fresh beat into the looper to jam over, played through the built-in
     kit (Shift + Pattern: the next genre: house, techno, hip hop, trap, dnb, reggaeton)
@@ -674,7 +674,7 @@ class MidiBridge:
             if self.song_mode:  # kept loops dim, the one playing (or next) bright
                 slot = pad_step(pad)
                 if self.song.slots[slot] is None:
-                    self.device.set_pad(pad, None)
+                    self.device.set_pad(pad, "blue", bright=False)  # empty: somewhere to keep a loop
                 else:
                     bright = slot in (self.song.playing, self.song.queued)
                     self.device.set_pad(pad, mk3.COLORS[slot], bright=bright)
@@ -814,6 +814,14 @@ class MidiBridge:
         if self.kit_on and message[0] == 0x90 and message[2]:  # the built-in kit plays it too
             self.ensure_kit().play(message[1], message[2], drum=self.loop_drum if self.from_loop else self.mode == "drums")
 
+    def _play_pads(self, why, leave_song=False):
+        """The looper, beats and parts need the pads to play notes: out of Scene or Step mode
+        into drums, saying so (and, to record, out of song mode: there the pads keep loops)."""
+        if self.mode in ("session", "step") or (leave_song and self.song_mode):
+            self.mode = "drums"
+            self.song_mode = self.song_mode and not leave_song
+            self.announce("PAD MODE", why)
+
     def ensure_kit(self):
         """The built-in kit, opened the first time it's needed, with any saved samples."""
         if self.kit is None:
@@ -838,7 +846,8 @@ class MidiBridge:
         if not heard:
             self.announce("NOTHING HEARD", "PLAY SOMETHING ON THE MAC FIRST")
             return
-        clock = self.music_clock() if self.music_clock else None
+        tempo, beat_at, source = self.clock()  # Live's beat while it plays, else the music's
+        clock = (tempo, beat_at) if source else None
         slices, description = mk3_sampler.chop(*heard, clock=clock)
         if not slices:
             self.announce("NOTHING HEARD", "PLAY SOMETHING ON THE MAC FIRST")
@@ -1059,6 +1068,7 @@ class MidiBridge:
                     self._set_arp(not self.arp)
                 print(f"arpeggiator {self.arp_label().lower() if self.arp else 'off'}")
         elif down and name == "sampling":
+            self._play_pads("THE LOOPER RECORDS WHAT THE PADS PLAY", leave_song=True)
             for message in self.looper.press(time.monotonic(), self.tempo(), shift=self.shift):
                 self.from_loop = True
                 self._send(*message)
@@ -1066,6 +1076,7 @@ class MidiBridge:
                 self.playing.discard(message[1])
             print(f"looper: {self.looper.state}, {round(self.looper.beats)} beats, {len(self.looper.layers)} layers")
         elif down and name == "pattern":  # a fresh beat in the looper (Shift: the next genre)
+            self._play_pads("THE BEAT PLAYS ON THE PADS")
             genres = list(mk3_patterns.GENRES)
             if self.shift:
                 self.pattern_genre = genres[(genres.index(self.pattern_genre) + 1) % len(genres)]
@@ -1085,6 +1096,7 @@ class MidiBridge:
                 self.kit_on = not self.kit_on
             print(f"built-in kit: {self.kit_style if self.kit_on else 'off'}")
         elif down and name == "variation":  # a part in key on the looper (Shift: take one off)
+            self._play_pads("THE PARTS PLAY ON THE PADS")
             self.add_part(undo=self.shift)
         elif down and name == "arranger":
             if "select" in self.buttons_down:
@@ -1094,7 +1106,12 @@ class MidiBridge:
                 self.export_song()
             else:
                 self.song_mode = not self.song_mode
-                print(f"song mode {'on' if self.song_mode else 'off'}")
+                kept = sum(1 for slot in self.song.slots if slot)
+                if self.song_mode:
+                    self.announce("SONG MODE", f"{kept} LOOPS KEPT  /  HIT AN EMPTY PAD TO KEEP THE LOOP PLAYING"
+                                  if kept or self.looper.state != "empty" else "MAKE A LOOP FIRST: PATTERN, VARIATION OR SAMPLING")
+                else:
+                    print("song mode off")
         elif down and name == "browser":  # sample the Mac (Shift: back to the drums)
             self.clear_samples() if self.shift else self.sample_the_mac()
         elif not down and name == "select" and self.recording_pad is not None:

@@ -1,7 +1,8 @@
 """A looper on the Sampling button: record what you play on the pads, and it plays back
 round and round in time while you play over it.
 
-Sampling: record; again: the loop's length is set (to whole beats at the tempo) and it
+Sampling: record; again: the loop's length is set (to whole bars at the tempo, or a
+beat or two for something very short) and it
 plays; again: overdub a layer on top; again: back to just playing. Shift + Sampling takes
 the last layer off (all of them: the looper's empty again). It records notes, so what it
 plays back goes out as MIDI (and through the built-in kit) like your playing. Pattern
@@ -47,7 +48,8 @@ class Looper:
         if self.state == "empty":
             self.layers, self.state, self.start, self.title = [[]], "recording", now, ""
         elif self.state == "recording":
-            beats = max(MIN_BEATS, round((now - self.start) / self.beat))
+            beats = (now - self.start) / self.beat
+            beats = 4 * max(1, round(beats / 4)) if beats >= 3 else max(MIN_BEATS, round(beats))  # whole bars
             self.length = beats * self.beat
             self._close(self.layers[-1], self.length)
             self.state, self.start, self.position = "playing", now, -1e-9  # so a note right at 0 plays

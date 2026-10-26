@@ -84,6 +84,9 @@ handle(Event("button", "select", "press"), Event("pad", pad_for(1), "hit", 3000)
 check("Select + pad empties it, and takes it out of the song", (bridge.song.slots[1], bridge.song.chain), (None, [0]))
 handle(*press("arranger"))
 check("Arranger again: the pads play again", bridge.song_mode, False)
+handle(*press("scene"), *press("sampling"))
+check("Sampling in Scene mode: the pads go to drums, to play what's looped", (bridge.mode, bridge.notice[1]),
+      ("drums", "PAD MODE"))
 check("a variable-length number", mk3_song.variable(480), bytes([0x83, 0x60]))
 check("parts are made for the song too", len(mk3_patterns.PARTS), 3)
 
