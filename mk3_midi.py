@@ -79,6 +79,8 @@ In your DAW, enable "OG Kontrol" as a MIDI input and output. Ignore "Maschine MK
 that's the device's own MIDI port. Close Maschine / Native Instruments software first.
 """
 import argparse
+import ctypes
+import ctypes.util
 import json
 import math
 import signal
@@ -1300,6 +1302,45 @@ def save_settings(snapshot):
 
 
 PRESENCE_EVERY = 1.0  # seconds between checks that the MK3 is still plugged in
+COREMIDI_WAIT = 0.5   # seconds between checks that macOS's MIDI service will take us
+
+
+def coremidi_ready():
+    """Whether CoreMIDI will let us make a MIDI client right now. Just after an app using
+    MIDI quits, it sometimes won't for a moment, and python-rtmidi then aborts the whole
+    process rather than raising; so ask it directly first (True where there's no CoreMIDI)."""
+    try:
+        coremidi = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreMIDI"))
+        cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
+    except (OSError, TypeError):
+        return True
+    cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    cf.CFRelease.argtypes = [ctypes.c_void_p]
+    coremidi.MIDIClientCreate.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    coremidi.MIDIClientCreate.restype = ctypes.c_int32
+    coremidi.MIDIClientDispose.argtypes = [ctypes.c_uint32]
+    name = cf.CFStringCreateWithCString(None, b"OG Kontrol check", 0x08000100)  # UTF-8
+    client = ctypes.c_uint32(0)
+    status = coremidi.MIDIClientCreate(name, None, None, ctypes.byref(client))
+    cf.CFRelease(name)
+    if status == 0:
+        coremidi.MIDIClientDispose(client)
+    return status == 0
+
+
+def wait_for_coremidi(stop=None):
+    """Wait until CoreMIDI takes a client (see coremidi_ready). False if `stop` was set first."""
+    told = False
+    while not coremidi_ready():
+        if not told:
+            print("Waiting for macOS's MIDI service...")
+            told = True
+        if stop and stop.wait(COREMIDI_WAIT):
+            return False
+        if not stop:
+            time.sleep(COREMIDI_WAIT)
+    return True
 
 
 def reconnect(bridge, stop=None):
@@ -1361,6 +1402,9 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
     status["mk3"] = True
     show = mk3_lightshow.LightShow(device, show_options)
     ripples = mk3_fx.HitLights(device, show_options)
+    if not wait_for_coremidi(stop):
+        device.close()
+        return
     midi_out = rtmidi.MidiOut()
     midi_out.open_virtual_port(PORT_NAME)
     midi_in = rtmidi.MidiIn()

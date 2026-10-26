@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- Fixed: the app could close at launch when it was reopened right after quitting (or just
+  after another MIDI app quit). macOS's MIDI service sometimes refuses new clients for a
+  moment then, and the MIDI library aborted instead of reporting it. OG Kontrol now asks
+  the MIDI service first and waits until it's ready.
+
 ## 1.1.1
 
 The light show reworked, and fixes from testing on the MK3.

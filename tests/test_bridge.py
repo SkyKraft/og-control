@@ -1,6 +1,7 @@
 """The MIDI bridge without Live: pad modes, transport CCs, MIDI-in lights, touch strip,
 Note Repeat, display buttons, MIDI channels, encoder tilts/lights, settings."""
 import json
+import threading
 import time
 
 from helpers import OUTPUT, FakeDevice, FakeMidi, check, finish, press, quiet, tap
@@ -148,5 +149,20 @@ check("bad values skipped, good ones kept", (b3.mode, b3.scale, b3.octave, b3.kn
 mk3_midi.SETTINGS_FILE.write_text("{ not json")
 mk3_midi.load_settings(make()[0])
 check("a broken settings file doesn't crash", True, True)
+
+# CoreMIDI: asked directly before rtmidi (which aborts the process if CoreMIDI refuses)
+check("CoreMIDI takes a client here", mk3_midi.coremidi_ready(), True)
+answers = iter([False, False, True])
+real_ready = mk3_midi.coremidi_ready
+mk3_midi.coremidi_ready = lambda: next(answers)
+mk3_midi.COREMIDI_WAIT = 0.01
+with quiet():
+    check("while it refuses, the bridge waits, then carries on", mk3_midi.wait_for_coremidi(), True)
+mk3_midi.coremidi_ready = lambda: False
+stop = threading.Event()
+stop.set()
+with quiet():
+    check("and gives up if it's told to stop", mk3_midi.wait_for_coremidi(stop), False)
+mk3_midi.coremidi_ready = real_ready
 
 finish()
