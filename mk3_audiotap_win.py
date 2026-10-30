@@ -26,7 +26,10 @@ def mono(data, channels):
 
 def main():
     audio = pyaudiowpatch.PyAudio()
-    device = audio.get_default_wasapi_loopback()
+    try:
+        device = audio.get_default_wasapi_loopback()
+    except OSError:
+        device = None
     if not device:
         sys.exit("No output device to listen to")
     channels, rate = device["maxInputChannels"], int(device["defaultSampleRate"])

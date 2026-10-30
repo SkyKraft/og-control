@@ -36,9 +36,12 @@ jobs:
       - name: audiotap.exe has everything it imports
         shell: pwsh
         run: |
+          # this machine has no sound device, so it should get as far as saying that
+          $ErrorActionPreference = "Continue"
           $out = & "dist\OG Kontrol\audiotap.exe" 2>&1 | Out-String
           Write-Host $out
-          if ($out -match "ModuleNotFoundError|ImportError") { throw $out }
+          if ($out -notmatch "No output device") { throw $out }
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: OG-Kontrol-Windows
