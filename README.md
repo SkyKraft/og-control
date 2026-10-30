@@ -4,7 +4,7 @@
 
 Turns a **Native Instruments Maschine MK3** into a MIDI controller and a full **Ableton Live**
 controller, talking to the hardware directly over USB. No Native Instruments software or
-custom firmware involved: it's a Mac menu bar app (or a Python program, from source).
+custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windows) (or a Python program, from source).
 
 ![Pads, knobs and the strip in each mode](docs/modes.png)
 
@@ -114,6 +114,42 @@ at Login**, **Startup Sound**, **Light Show When Idle**, **Dance to Music** and 
 Ripples** (all on at first), **Theme**, the log, the
 settings folder, and **About**.
 
+## Windows
+
+Windows 10 or 11, 64-bit. Run `OG-Kontrol-<version>-Setup.exe`; it needs no administrator
+rights. The app lives in the system tray, with the same menu as on the Mac. Quit Maschine
+and any other Native Instruments software first. Two things need setting up once:
+
+1. **MIDI ports.** Windows can't make MIDI ports by itself. Install
+   [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) and make two ports,
+   named exactly **OG Kontrol** (the pads to your music app) and **OG Kontrol Return** (your
+   music app to the pads' lights). Without them, everything but MIDI still works.
+2. **The MK3's screens.** Give them Windows' WinUSB driver: in
+   [Zadig](https://zadig.akeo.ie), choose Options → List All Devices, pick **Maschine MK3
+   (Interface 5)**, choose **WinUSB** and press Replace Driver. Pick only Interface 5: the
+   pads and buttons (Interface 4) must stay as they are. Without it, the MK3's screens stay
+   dark, while the app's window shows them all the same. If Native Instruments' own software
+   is to use the MK3 again, undo this in Device Manager (Uninstall device).
+
+In Ableton Live, turn on Track for the input **OG Kontrol**, and for the output **OG Kontrol
+Return** if tracks should light the pads.
+
+Differences from the Mac: **Dancing to music** and **Sample the Mac** hear the built-in kit
+as well as your other apps, as there's no leaving it out. **Now Playing** works with any
+player that reports to Windows' media controls, and the music remote and volume press the
+keyboard's media keys. The screens use Windows' own fonts. The app and installer aren't
+signed, so SmartScreen warns about them: choose More info → Run anyway.
+
+To build it, on Windows, with Python 3.12 and [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+(the `Windows` GitHub Actions workflow does the same, and runs the tests):
+
+```powershell
+scripts\build_windows.ps1
+```
+
+From source: `py -3.12 -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt -r app\requirements-windows.txt`,
+`.venv\Scripts\python mk3_app_win.py`.
+
 ## Ableton Live setup
 
 Ableton Live 11 or newer. In Live's **Preferences → Link, Tempo & MIDI**:
@@ -148,7 +184,7 @@ scripts/build_app.sh
 
 This makes `dist/OG Kontrol.app` and `dist/OG-Kontrol-<version>.dmg`. It fetches
 what it needs (uv, Python 3.13, the packages, AbletonOSC) into `build/`, and bundles all of
-it, so the app needs nothing else installed. The version is `VERSION` in `mk3_app.py`; the
+it, so the app needs nothing else installed. The version is `VERSION` in `mk3_platform.py`; the
 icons are drawn by `app/make_icons.py`.
 
 The app is signed ad hoc, which is fine on the Mac that built it. On another Mac, macOS will

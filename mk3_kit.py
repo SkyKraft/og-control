@@ -17,6 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
+import mk3_platform
+
 RATE = 48000
 VOICES = 24              # most sounds playing at once; the oldest goes first
 HISTORY = RATE           # samples of output kept, for the stutter to repeat
@@ -130,6 +132,17 @@ def synth(style, note):
 KITS = ["808", "HOUSE", "LOFI"]
 
 
+def windows_stream(sounddevice, kind):
+    """A stream's settings for WASAPI on Windows, whose default (MME) lags by a tenth of a
+    second, converting to the device's own rate. Nothing elsewhere."""
+    if not mk3_platform.WINDOWS:
+        return {}
+    for api in sounddevice.query_hostapis():
+        if "WASAPI" in api["name"]:
+            return {"device": api[f"default_{kind}_device"], "extra_settings": sounddevice.WasapiSettings(auto_convert=True)}
+    return {}
+
+
 class Kit:
     """Plays the kit's sounds through the Mac's output. play() is safe from any thread."""
 
@@ -156,7 +169,8 @@ class Kit:
         try:
             import sounddevice
             self.stream = sounddevice.OutputStream(samplerate=RATE, channels=2, blocksize=128, latency="low",
-                                                   dtype="float32", callback=self._callback)
+                                                   dtype="float32", callback=self._callback,
+                                                   **windows_stream(sounddevice, "output"))
             self.stream.start()
         except Exception as e:  # no PortAudio, no output device: say so, and stay quiet
             self.error = str(e)

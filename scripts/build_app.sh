@@ -7,7 +7,7 @@ set -euo pipefail
 
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT"
-VERSION="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' mk3_app.py)"
+VERSION="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' mk3_platform.py)"
 VENV=build/venv
 APP="dist/OG Kontrol.app"
 DMG="dist/OG-Kontrol-$VERSION.dmg"

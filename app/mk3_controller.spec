@@ -4,7 +4,7 @@ import os
 import re
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
-with open(os.path.join(ROOT, "mk3_app.py")) as f:
+with open(os.path.join(ROOT, "mk3_platform.py")) as f:
     VERSION = re.search(r'^VERSION = "(.+)"', f.read(), re.M).group(1)
 
 a = Analysis(

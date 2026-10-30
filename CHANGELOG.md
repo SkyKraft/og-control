@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Windows**: a system tray app and installer, built by `scripts/build_windows.ps1`. See
+  the README for its setup (loopMIDI, and WinUSB for the screens) and how it differs.
+
 ## 1.1.2
 
 - Fixed: the app could close at launch when it was reopened right after quitting (or just

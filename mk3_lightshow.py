@@ -22,6 +22,7 @@ from typing import NamedTuple
 import numpy as np
 
 import mk3
+import mk3_platform
 
 LENGTH = 10.0        # seconds
 BEAT = 0.5           # 120 BPM: five bars of 4/4
@@ -33,7 +34,7 @@ IDLE_AFTER = 60.0    # seconds without a touch before the show loops
 SOUND_LATENCY = 0.1  # afplay takes about this long to start making sound
 SAMPLE_RATE = 44100
 SOUND_VERSION = 1    # bump when the sound changes, so the cached WAV is redone
-CACHE = Path.home() / "Library" / "Caches" / "OG Kontrol"
+CACHE = mk3_platform.CACHE
 
 
 # --- the score
@@ -261,8 +262,25 @@ def sound_file():
     return path
 
 
+class WindowsSound:
+    """The soundtrack, playing through Windows; stops like afplay's process does."""
+
+    def __init__(self, path):
+        import winsound
+        self.winsound = winsound
+        winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+
+    def terminate(self):
+        self.winsound.PlaySound(None, self.winsound.SND_PURGE)
+
+
 def play_sound():
     """Start the soundtrack; returns the player (to stop it), or None if it can't play."""
+    if mk3_platform.WINDOWS:
+        try:
+            return WindowsSound(sound_file())
+        except RuntimeError:
+            return None
     try:
         return subprocess.Popen(["afplay", str(sound_file())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:

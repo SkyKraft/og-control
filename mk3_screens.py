@@ -98,6 +98,23 @@ def pack(pixels):
     return out.tobytes()
 
 
+class NoScreens:
+    """Stands in for Screens when they can't be claimed (on Windows, until their USB interface
+    has the WinUSB driver), so the dashboard still draws for the app's window."""
+
+    def show(self, display, image):
+        pass
+
+    def clear(self):
+        pass
+
+    def close(self):
+        pass
+
+    def reopen(self):
+        pass
+
+
 class Screens:
     def __init__(self):
         self.dev = None

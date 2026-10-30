@@ -51,6 +51,7 @@ import contextlib
 import functools
 import math
 import random
+import sys
 import threading
 import time
 
@@ -150,7 +151,7 @@ MODE_COLORS = {"drums": (255, 45, 145), "keyboard": (0, 230, 255), "chords": (25
                "session": (90, 255, 110), "step": (185, 90, 255)}
 PLAY_COLOR, REC_COLOR, METRO_COLOR = (40, 255, 140), (255, 40, 80), (255, 210, 40)
 
-FONT_DIR = "/System/Library/Fonts/"
+FONT_DIR = "C:/Windows/Fonts/" if sys.platform == "win32" else "/System/Library/Fonts/"
 FONTS = {  # face: (file, index, variation)
     "display": ("Supplemental/Krungthep.ttf", 0, None),        # wide and square: titles, notes
     "bold": ("Supplemental/DIN Alternate Bold.ttf", 0, None),  # labels and numbers
@@ -158,6 +159,12 @@ FONTS = {  # face: (file, index, variation)
     "mono": ("SFNSMono.ttf", 0, "Semibold"),                   # HUD captions
 }
 FALLBACK = {"display": 8, "bold": 2, "narrow": 2, "mono": 5}  # Avenir Next faces, if one is missing
+FALLBACK_FILE = "Avenir Next.ttc"
+if sys.platform == "win32":  # the closest Windows has
+    FONTS = {"display": ("ariblk.ttf", 0, None), "bold": ("bahnschrift.ttf", 0, "Bold"),
+             "narrow": ("bahnschrift.ttf", 0, "Bold Condensed"), "mono": ("consolab.ttf", 0, None)}
+    FALLBACK = {"display": 0, "bold": 0, "narrow": 0, "mono": 0}
+    FALLBACK_FILE = "segoeuib.ttf"
 GLYPHS = "ABCDEFGHKLMNPRSTUVXYZ0123456789#%&<>/="
 
 
@@ -168,8 +175,8 @@ def font(face, size):
         loaded = ImageFont.truetype(FONT_DIR + file, size, index=index)
     except OSError:
         try:
-            return ImageFont.truetype(FONT_DIR + "Avenir Next.ttc", size, index=FALLBACK[face])
-        except OSError:  # not on a Mac: Pillow's own font
+            return ImageFont.truetype(FONT_DIR + FALLBACK_FILE, size, index=FALLBACK[face])
+        except OSError:  # no such font: Pillow's own font
             return ImageFont.load_default(size=size)
     if variation:
         with contextlib.suppress(OSError, ValueError):

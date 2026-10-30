@@ -17,8 +17,10 @@ from typing import NamedTuple
 
 from PIL import Image
 
+import mk3_platform
+
 EVERY = 2.0          # seconds between asks
-ART_FILE = Path.home() / "Library" / "Caches" / "OG Kontrol" / "artwork"
+ART_FILE = mk3_platform.CACHE / "artwork"
 SEPARATOR = "\x1f"
 
 APPS = {  # process name: the script asking it, run only while it's running
@@ -89,7 +91,7 @@ class NowPlaying:
     """Asks on a thread while `wanted` is set; `track` is the latest answer (or None)."""
 
     def __init__(self, ask=None):
-        self.ask = ask or self._osascript
+        self.ask = ask or SYSTEM_ASK or self._osascript
         self.wanted = False
         self.track = None
         self.key = None      # (title, artist, album) of the art loaded
@@ -154,3 +156,8 @@ def change_volume(step):
     script = f"set volume output volume ((output volume of (get volume settings)) + {step})"
     threading.Thread(target=lambda: subprocess.run(["osascript", "-e", script], capture_output=True, timeout=5),
                      daemon=True).start()
+
+
+SYSTEM_ASK = None  # how to ask, where it isn't the Mac's AppleScript
+if mk3_platform.WINDOWS:
+    from mk3_nowplaying_win import ask as SYSTEM_ASK, change_volume, control  # noqa: F811

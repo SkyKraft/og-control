@@ -28,6 +28,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+import mk3_platform
 from mk3_lightshow import (COLORED, DISPLAYS, DISTANCE, ENCODER, GROUPS, PADS, PLACES, SINGLE, SPIRAL, STRIP,
                            WHITE, Frame, SCORE, chord_at, pitch_hue)
 
@@ -57,6 +58,7 @@ MINOR_PROFILE = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 TEMPO_MEMORY = 8.0      # seconds of onsets the tempo is judged on
 HEARD_MEMORY = 20.0     # seconds of what's been heard kept, for sampling it
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # audiotap.exe has no console to show
 RESTART_AFTER = 5.0     # seconds before restarting audiotap if it stops, doubling up to
 RESTART_MAX = 300.0     # this while it keeps failing (e.g. before macOS 14.2, which has no taps)
 SOURCE = Path(__file__).resolve().parent / "app" / "audiotap.swift"
@@ -93,6 +95,11 @@ def ring(hits, decay):
 
 def tap_command():
     """The audiotap program to run, building it from source if needed; None if it can't."""
+    if mk3_platform.WINDOWS:  # the built-in kit's sound is heard too: there's no leaving it out
+        if getattr(sys, "frozen", False):
+            path = Path(sys.executable).parent / "audiotap.exe"
+            return [str(path)] if path.exists() else None
+        return [sys.executable, str(Path(__file__).resolve().parent / "mk3_audiotap_win.py")]
     leave_out = ["--exclude", str(os.getpid())]  # our own sound: the built-in kit
     if getattr(sys, "frozen", False):
         path = Path(sys._MEIPASS) / "audiotap"
@@ -383,7 +390,8 @@ class Listener:
         delay = RESTART_AFTER
         while self.running:
             try:
-                self.process = subprocess.Popen(self.command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self.process = subprocess.Popen(self.command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                                creationflags=NO_WINDOW)
                 line = self.process.stdout.readline().decode().split()
                 if len(line) != 2 or line[0] != "rate":
                     raise OSError(self.process.stderr.read().decode().strip() or "audiotap didn't start")

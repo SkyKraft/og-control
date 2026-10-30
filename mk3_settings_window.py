@@ -11,13 +11,11 @@ import objc
 import mk3_dashboard
 import mk3_kit
 import mk3_patterns
+from mk3_settings_window_data import DEFAULT_PROFILE, TOGGLES
 
 WIDTH = 520
 ROW = 30
 LABEL_W = 170
-DEFAULT_PROFILE = "Default"
-TOGGLES = [("sound", "Startup sound"), ("idle", "Light show when idle"), ("music", "Dance to music on the Mac"),
-           ("ripples", "Hit ripples")]
 
 
 def label(text, frame, bold=False, small=False):

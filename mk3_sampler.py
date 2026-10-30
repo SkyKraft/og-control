@@ -13,9 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from mk3_kit import RATE
+import mk3_platform
+from mk3_kit import RATE, windows_stream
 
-FOLDER = Path.home() / "Library" / "Application Support" / "OG Kontrol" / "samples"
+FOLDER = mk3_platform.SUPPORT / "samples"
 BARS = 2
 FADE = int(0.003 * RATE)     # samples faded in and out of each slice, against clicks
 LONGEST_TAKE = 10.0          # seconds of recording onto a pad at most
@@ -127,7 +128,8 @@ class Recorder:
             import sounddevice
             self.blocks, self.started = [], time.monotonic()
             self.stream = sounddevice.InputStream(samplerate=RATE, channels=1, dtype="float32",
-                                                  callback=lambda data, *_: self.blocks.append(data[:, 0].copy()))
+                                                  callback=lambda data, *_: self.blocks.append(data[:, 0].copy()),
+                                                  **windows_stream(sounddevice, "input"))
             self.stream.start()
         except Exception as e:  # no input device, or not allowed
             self.stream, self.error = None, str(e)

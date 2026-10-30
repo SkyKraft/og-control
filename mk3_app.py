@@ -7,7 +7,6 @@ script (AbletonOSC with this project's fixes, bundled in the app), start at logi
 log and settings. scripts/build_app.sh builds it into "OG Kontrol.app" and a .dmg.
 """
 import fcntl
-import logging.handlers
 import os
 import shutil
 import subprocess
@@ -24,15 +23,11 @@ import mk3_lightshow
 import mk3_midi
 import mk3_settings_window
 import mk3_window
+from mk3_platform import APP_NAME, LIVE_SCRIPTS, LOG_FILE, SUPPORT, VERSION, LogStream
 
-APP_NAME = "OG Kontrol"
-VERSION = "1.1.2"
 AUTHOR = "Omee Ganatra"
 BUNDLE_ID = "com.omeeganatra.mk3controller"  # from when it was MK3 Controller: keeps its settings and permissions
-SUPPORT = Path.home() / "Library" / "Application Support" / APP_NAME
 OLD_SUPPORT = SUPPORT.with_name("MK3 Controller")  # moved to SUPPORT on first run
-LOG_FILE = Path.home() / "Library" / "Logs" / f"{APP_NAME}.log"
-LIVE_SCRIPTS = Path.home() / "Music" / "Ableton" / "User Library" / "Remote Scripts"
 LOGIN_AGENT = Path.home() / "Library" / "LaunchAgents" / f"{BUNDLE_ID}.plist"
 FROZEN = getattr(sys, "frozen", False)  # running from the built .app
 HERE = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent
@@ -41,22 +36,6 @@ APP_ICON = HERE / "app" / "icon.png"  # for the About box when running from sour
 LIVE_SCRIPT = HERE / ("AbletonOSC" if FROZEN else "build/AbletonOSC")  # scripts/build_app.sh puts it there
 RESTART_AFTER = 3  # seconds before restarting the bridge if it ever stops with an error
 WELCOMED = SUPPORT / "welcomed"  # the first-run welcome has been shown
-LOG_LIMIT = 2_000_000  # bytes; then the log moves to "<name>.log.1" and starts again
-
-
-class LogStream:
-    """Stands in for stdout and stderr in the built app (there's no terminal): the bridge's
-    messages, a line per note, go to a log that's kept to two files of LOG_LIMIT."""
-
-    def __init__(self):
-        self.handler = logging.handlers.RotatingFileHandler(LOG_FILE, maxBytes=LOG_LIMIT, backupCount=1)
-        self.handler.terminator = ""
-
-    def write(self, text):
-        self.handler.handle(logging.makeLogRecord({"msg": text}))  # under its lock: two threads print
-
-    def flush(self):
-        self.handler.flush()
 
 
 def alert(title, message, **buttons):

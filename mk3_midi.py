@@ -83,6 +83,7 @@ import ctypes
 import ctypes.util
 import json
 import math
+import re
 import signal
 import threading
 import time
@@ -99,12 +100,14 @@ import mk3_live
 import mk3_looper
 import mk3_nowplaying
 import mk3_patterns
+import mk3_platform
 import mk3_sampler
 import mk3_song
 import mk3_screens
 from mk3_dashboard import THEMES, Dashboard
 
 PORT_NAME = "OG Kontrol"
+RETURN_PORT_NAME = "OG Kontrol Return"  # Windows: the DAW to the pads (see LoopbackPort)
 BASE_NOTE = 36                  # bottom-left pad in drum mode
 KNOB_CCS = list(range(14, 22))  # undefined in the MIDI spec, so no DAW pre-assigns them
 ENCODER_CC = 22
@@ -1302,6 +1305,7 @@ def save_settings(snapshot):
 
 
 PRESENCE_EVERY = 1.0  # seconds between checks that the MK3 is still plugged in
+PORT_LOOK = 2.0       # seconds between looks for a LoopbackPort
 COREMIDI_WAIT = 0.5   # seconds between checks that macOS's MIDI service will take us
 
 
@@ -1343,6 +1347,62 @@ def wait_for_coremidi(stop=None):
     return True
 
 
+class LoopbackPort:
+    """A MIDI port on Windows, which can't make virtual ones: an existing loopback port of
+    this name (made in loopMIDI or the like), if there is one, looked for again every
+    PORT_LOOK seconds, so it can be made while the app runs. Until then MIDI just goes
+    nowhere. Windows adds a number to a port's name, "OG Kontrol 1", and whatever goes into a
+    loopback port comes back out of it to everyone, so going both ways takes two ports."""
+
+    def __init__(self, kind, name):
+        self.kind, self.name = kind, name
+        self.port = None
+        self.next_look = 0.0
+
+    def ready(self):
+        if self.port is None and time.monotonic() >= self.next_look:
+            self.next_look = time.monotonic() + PORT_LOOK
+            port = self.kind()
+            for number, name in enumerate(port.get_ports()):
+                if re.fullmatch(re.escape(self.name) + r"( \d+)?", name):
+                    port.open_port(number)
+                    self.port = port
+                    print(f'MIDI port "{name}" open')
+                    break
+        return self.port is not None
+
+    def send_message(self, message):
+        if self.ready():
+            try:
+                self.port.send_message(message)
+            except (rtmidi.RtMidiError, SystemError):  # its port was removed
+                self.close_port()
+
+    def get_message(self):
+        if self.ready():
+            try:
+                return self.port.get_message()
+            except (rtmidi.RtMidiError, SystemError):
+                self.close_port()
+        return None
+
+    def close_port(self):
+        if self.port is not None:
+            self.port.close_port()
+            self.port = None
+
+
+def open_ports():
+    """The MIDI ports to the DAW and back: (out, in)."""
+    if mk3_platform.WINDOWS:
+        return LoopbackPort(rtmidi.MidiOut, PORT_NAME), LoopbackPort(rtmidi.MidiIn, RETURN_PORT_NAME)
+    midi_out = rtmidi.MidiOut()
+    midi_out.open_virtual_port(PORT_NAME)
+    midi_in = rtmidi.MidiIn()
+    midi_in.open_virtual_port(PORT_NAME)
+    return midi_out, midi_in
+
+
 def reconnect(bridge, stop=None):
     """The MK3 has gone: release held notes, wait for it to come back, carry on.
     Returns the new device, or None if `stop` was set while waiting."""
@@ -1376,7 +1436,8 @@ def main():
                     "music": not args.no_music, "ripples": not args.no_ripples}
 
     # Closing the terminal should clean up like Ctrl+C does: note-offs, lights and screens off.
-    signal.signal(signal.SIGHUP, signal.default_int_handler)
+    if hasattr(signal, "SIGHUP"):  # not on Windows
+        signal.signal(signal.SIGHUP, signal.default_int_handler)
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         run(args.channel, args.curve, args.aftertouch, show_options=show_options)
@@ -1405,10 +1466,8 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
     if not wait_for_coremidi(stop):
         device.close()
         return
-    midi_out = rtmidi.MidiOut()
-    midi_out.open_virtual_port(PORT_NAME)
-    midi_in = rtmidi.MidiIn()
-    midi_in.open_virtual_port(PORT_NAME)
+    midi_out, midi_in = open_ports()
+    status["midi"] = midi_out
     bridge = MidiBridge(device, midi_out, 0, curve, aftertouch)
     try:
         live = mk3_live.Live()
@@ -1421,10 +1480,13 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
         bridge.channel = channel - 1
     saved, next_save = settings_snapshot(bridge), time.monotonic() + SAVE_EVERY
     try:
-        dashboard = Dashboard(mk3_screens.Screens(), bridge, KNOB_CCS, ENCODER_CC, bridge.surface, mirror)
-    except OSError as e:
-        dashboard = None
+        screens = mk3_screens.Screens()
+        status["screens"] = True
+    except (OSError, ValueError, NotImplementedError) as e:  # no driver, or no USB library: not an OSError
+        screens = mk3_screens.NoScreens() if mirror else None
+        status["screens"] = False
         print(f"Screens unavailable ({e}); carrying on without them.")
+    dashboard = screens and Dashboard(screens, bridge, KNOB_CCS, ENCODER_CC, bridge.surface, mirror)
     if dashboard:
         dashboard.groove = show.groove  # the screens dance along with the lights...
         show.power_up = dashboard.power_up  # ...or power on in time with the built-in show

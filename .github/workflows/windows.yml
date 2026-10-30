@@ -1,0 +1,46 @@
+# Builds the Windows app and installer on a Windows machine, and runs the tests there.
+name: Windows
+on:
+  push:
+    branches: [windows]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: choco install innosetup --no-progress -y
+      - run: scripts\build_windows.ps1
+        shell: pwsh
+      - name: Tests
+        run: build\venv\Scripts\python.exe tests\run_all.py
+      - name: Opens and stays open with no MK3
+        shell: pwsh
+        run: |
+          $app = Start-Process "dist\OG Kontrol\OG Kontrol.exe" -PassThru
+          Start-Sleep 20
+          $log = Get-Content "$env:LOCALAPPDATA\OG Kontrol\Logs\OG Kontrol.log" -Raw -ErrorAction SilentlyContinue
+          Write-Host $log
+          if ($app.HasExited) { throw "It closed, with code $($app.ExitCode)" }
+          if ($log -notmatch "starting") { throw "Nothing in the log" }
+          if ($log -match "Traceback") { throw "An error in the log" }
+          Stop-Process $app
+      - name: audiotap.exe has everything it imports
+        shell: pwsh
+        run: |
+          $out = & "dist\OG Kontrol\audiotap.exe" 2>&1 | Out-String
+          Write-Host $out
+          if ($out -match "ModuleNotFoundError|ImportError") { throw $out }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OG-Kontrol-Windows
+          path: dist/OG-Kontrol-*-Setup.exe
+          if-no-files-found: error

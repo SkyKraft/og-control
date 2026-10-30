@@ -7,3 +7,4 @@ tests/output/
 build/
 dist/
 .DS_Store
+app/icon.ico
