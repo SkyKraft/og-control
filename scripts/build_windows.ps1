@@ -31,8 +31,8 @@ Write-Host "== dist\OG Kontrol"
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 
 Write-Host "== Installer"
-$Iscc = @("$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $Iscc) { throw "Inno Setup 6 isn't installed" }
+$Iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+if (-not $Iscc) { throw "Inno Setup isn't installed" }
 & $Iscc /Q "/DVersion=$Version" app\og_kontrol.iss
 if ($LASTEXITCODE) { throw "Inno Setup failed" }
 Write-Host "Built dist\OG-Kontrol-$Version-Setup.exe"
