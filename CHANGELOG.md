@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - **Windows**: a system tray app and installer, built by `scripts/build_windows.ps1`. See
   the README for its setup (loopMIDI, and WinUSB for the screens) and how it differs.
+- Fixed: a selected Live track could stay unarmed if Live said it was selected before
+  saying it takes MIDI.
 
 ## 1.1.2
 

@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.1.2"
+VERSION = "1.2.0"
 APP_NAME = "OG Kontrol"
 WINDOWS = sys.platform == "win32"
 LOG_LIMIT = 2_000_000  # bytes; then the log moves to "<name>.log.1" and starts again
