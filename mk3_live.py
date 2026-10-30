@@ -398,6 +398,8 @@ class Live:
             setattr(track, TRACK_LISTENS[prop], values[0])
             self._changed("meters" if prop == "output_meter_level" else "tracks")
         elif prop == "has_midi_input":
+            if bool(values[0]) and not track.midi and t == self.selected_track:
+                self._changed("selection")  # it was selected before this was known: auto-arm it now
             track.midi = bool(values[0])
         elif prop == "clips/name":
             if tuple(values) != track.clip_names:
