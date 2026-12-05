@@ -105,6 +105,7 @@ def nearest_led_color(color):
 class Live:
     def __init__(self, send_port=SEND_PORT, receive_port=RECEIVE_PORT):
         self.client = SimpleUDPClient(HOST, send_port)
+        self.client._sock.bind((HOST, 0))  # else its first send binds it to every network interface
         self.lock = threading.Lock()   # guards `changes`
         self.changes = set()
         self.connected = False
