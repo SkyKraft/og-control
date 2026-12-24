@@ -38,3 +38,10 @@ described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
   libraries, and its tests run there, but it hasn't been tried with an MK3.
 
 Contributions are under the project's [MIT license](LICENSE).
+
+## Releasing og-mk3
+
+1. Set `__version__` in `driver/src/og_mk3/__init__.py`. For the first release, also change the
+   install section of `driver/README.md` to `pip install og-mk3`.
+2. Push a tag to match, such as `og-mk3-v0.1.0`. `publish-og-mk3.yml` tests it and puts it on
+   PyPI, which has to have that workflow and its `pypi` environment set as a trusted publisher.

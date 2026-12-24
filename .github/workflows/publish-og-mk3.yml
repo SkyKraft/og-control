@@ -1,0 +1,45 @@
+# Puts og-mk3 on PyPI when a tag such as og-mk3-v0.1.0 is pushed. No password or token: PyPI
+# trusts this workflow, once its project's settings name it as a publisher.
+name: Publish og-mk3
+on:
+  push:
+    tags: ["og-mk3-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: driver
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The tag matches the version
+        run: grep -qxF "__version__ = \"${GITHUB_REF_NAME#og-mk3-v}\"" src/og_mk3/__init__.py
+      - name: The README no longer says it isn't on PyPI
+        run: "! grep -n \"isn't on PyPI\" README.md"
+      - run: python -m pip install build twine && python -m build && twine check --strict dist/*
+      - run: python -m pip install "$(ls dist/*.whl)[screens]"
+      - run: for t in tests/test_*.py; do python "$t"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: driver/dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # proves to PyPI that this is that workflow
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

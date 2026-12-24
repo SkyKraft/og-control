@@ -27,6 +27,16 @@ Close Maschine and other Native Instruments software, then see what your MK3 sen
 python -m og_mk3
 ```
 
+### Linux
+
+Linux only lets root open the MK3 until you add a udev rule. Once, then unplug the MK3 and plug
+it back in:
+
+```bash
+python -m og_mk3 --udev-rule | sudo tee /etc/udev/rules.d/70-og-mk3.rules
+sudo udevadm control --reload-rules
+```
+
 ## Use
 
 ```python
@@ -102,17 +112,26 @@ Each is 480x272. Only the part that changed since the last image is sent.
 |---|---|---|
 | macOS | Developed on a real MK3 | Developed on a real MK3 |
 | Windows | Tests pass; not tried with a real MK3 | Need the WinUSB driver ([how](https://github.com/SkyKraft/og-control#windows)); not tried with a real MK3 |
-| Linux | Tests pass; not tried with a real MK3, and you may need a udev rule for access | The same |
+| Linux | Tests pass; not tried with a real MK3, and it needs [a udev rule](#linux) | The same |
 
 If you try one of the untested ones, please
 [say how it went](https://github.com/SkyKraft/og-control/issues).
 
-There are two [examples](examples), and the USB protocol is written up in
+## Examples
+
+In [examples](https://github.com/SkyKraft/og-control/tree/main/driver/examples), to use or to
+start from:
+
+- `midi.py`: the MK3 as a MIDI controller for any music program
+- `osc.py`: everything it does sent over OSC, for TouchDesigner, Max, Resolume and the like
+- `pads.py` and `screens.py`: the shortest use of the lights and of the screens
+
+The USB protocol is written up in
 [PROTOCOL.md](https://github.com/SkyKraft/og-control/blob/main/docs/PROTOCOL.md).
 
 ## License
 
-[MIT](LICENSE). An independent project: it isn't made, endorsed or supported by Native
+[MIT](https://github.com/SkyKraft/og-control/blob/main/driver/LICENSE). An independent project: it isn't made, endorsed or supported by Native
 Instruments. Maschine is their trademark, used here only to say what this works with.
 
 Built on what [cabl](https://github.com/Drachenkaetzchen/cabl),

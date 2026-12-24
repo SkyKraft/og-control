@@ -2,7 +2,14 @@
 import argparse
 import sys
 
-from . import COLORS, connect
+from . import COLORS, PID, VID, connect
+
+# hidraw is the pads, knobs and lights; usb is the screens. "uaccess" lets whoever is logged in
+# at the computer use them, and only works from a file that sorts before 73.
+UDEV_RULE = f"""# Maschine MK3, for og-mk3
+KERNEL=="hidraw*", ATTRS{{idVendor}}=="{VID:04x}", ATTRS{{idProduct}}=="{PID:04x}", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{{idVendor}}=="{VID:04x}", ATTR{{idProduct}}=="{PID:04x}", TAG+="uaccess"
+"""
 
 
 def main():
@@ -11,7 +18,12 @@ def main():
                         help="also print each raw report that differs from the previous one")
     parser.add_argument("--pressure", action="store_true",
                         help="also print pad pressure (aftertouch) updates while pads are held")
+    parser.add_argument("--udev-rule", action="store_true",
+                        help="print the rule that lets you use the MK3 on Linux without being root, and stop")
     args = parser.parse_args()
+    if args.udev_rule:
+        print(UDEV_RULE, end="")
+        return
     try:
         mk3 = connect()
     except OSError as e:

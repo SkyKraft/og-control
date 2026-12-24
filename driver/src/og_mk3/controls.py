@@ -12,6 +12,7 @@ The protocol is written up in docs/PROTOCOL.md of https://github.com/SkyKraft/og
 It comes from the device's HID report descriptor plus community reverse-engineering
 (Drachenkaetzchen/cabl, srose-io/maschine3-hal).
 """
+import sys
 import time
 from typing import NamedTuple
 
@@ -313,8 +314,10 @@ def connect(wait=False, stop=None, on_wait=None):
             return MK3()
         except OSError as e:
             if not wait:
-                raise OSError(f"Couldn't open the Maschine MK3 ({e}). "
-                              "Is it plugged in, and is Maschine / Native Instruments software closed?") from e
+                hint = "Is it plugged in, and is Maschine / Native Instruments software closed?"
+                if sys.platform.startswith("linux"):
+                    hint += " On Linux you also need a udev rule: see python -m og_mk3 --udev-rule"
+                raise OSError(f"Couldn't open the Maschine MK3 ({e}). {hint}") from e
             if on_wait and not waiting:
                 on_wait()
             waiting = True

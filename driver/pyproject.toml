@@ -16,6 +16,7 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Topic :: Multimedia :: Sound/Audio",
     "Topic :: System :: Hardware :: Hardware Drivers",
@@ -35,3 +36,6 @@ path = "src/og_mk3/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/og_mk3"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples"]
