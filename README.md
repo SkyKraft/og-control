@@ -95,7 +95,7 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
 
 ## Install
 
-1. Open `OG-Kontrol-1.2.0.dmg` and drag **OG Kontrol** to **Applications**.
+1. Download `OG-Kontrol-<version>.dmg` from [Releases](../../releases), open it and drag **OG Kontrol** to **Applications**.
 2. Quit Maschine and any other Native Instruments software (only one program can use the
    MK3), then open OG Kontrol. Its pad grid icon appears in the menu bar; there's no
    Dock icon or window.
@@ -116,7 +116,7 @@ settings folder, and **About**.
 
 ## Windows
 
-Windows 10 or 11, 64-bit. Run `OG-Kontrol-<version>-Setup.exe`; it needs no administrator
+Windows 10 or 11, 64-bit. Run `OG-Kontrol-<version>-Setup.exe` from [Releases](../../releases); it needs no administrator
 rights. The app lives in the system tray, with the same menu as on the Mac. Quit Maschine
 and any other Native Instruments software first. Two things need setting up once:
 
@@ -294,7 +294,8 @@ step settings are saved and restored on the next run: by the app in
 | `mk3_game.py` | The memory game |
 | `mk3_music.py` | Dancing to the Mac's music: `app/audiotap.swift` (a Core Audio process tap) pipes in what's playing; beats, tempo and a spectrum come out, for the lights and the screens |
 
-Protocol notes, found on this MK3 and in the projects credited below: pad reports list
+The hardware's protocol is written up in [docs/PROTOCOL.md](docs/PROTOCOL.md), for anyone
+writing their own driver. In short, as found on this MK3 and in the projects credited below: pad reports list
 events (3 bytes each) up to the first all-zero slot; anything after it is stale. A press
 starts with a hit, or a "soft touch" if it starts gently. The touch strip's position is in
 bytes 30-31 (1-1024, 0 = untouched). The screens take RGB565, high byte first, and a
@@ -323,6 +324,19 @@ Python: `build/venv/bin/python tests/run_all.py` (after `scripts/build_app.sh`).
   is off; pick the device in Preferences → Audio.
 - **Pads don't play a track**: the track must be armed (selecting it from the MK3 does that)
   and listen to OG Kontrol (or All Ins).
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Most of it needs
+no MK3.
+
+## License
+
+[MIT](LICENSE). The packaged apps also bundle libraries under their own licenses, among them
+libusb and libsndfile (LGPL 2.1) and, on Windows, pystray (LGPL 3).
+
+OG Kontrol is an independent project. It isn't made, endorsed or supported by Native
+Instruments or Ableton; Maschine and Ableton Live are their trademarks.
 
 ## Credits
 

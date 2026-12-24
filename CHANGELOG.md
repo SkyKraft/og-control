@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Open source, under the MIT license.
+- `docs/PROTOCOL.md`: the MK3's USB protocol, written up.
+
 ## 1.2.0
 
 - **Windows**: a system tray app and installer, built by `scripts/build_windows.ps1`. See
