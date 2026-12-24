@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The MK3 driver is now a package of its own, [og-mk3](driver), that other projects can
+  install. The app works as before. Running from source? Run
+  `pip install -r requirements.txt` again; `python mk3.py` is now `python -m og_mk3`.
+
 ## 1.3.1
 
 - **A new name: OG Control.** The first time it opens, it takes over your settings, samples

@@ -24,14 +24,17 @@ On Windows the folder is `.venv\Scripts`, and `app\requirements-windows.txt` is 
   on a real MK3. "No" is fine; it just tells us what's left to check.
 - If it changes what someone sees or does, update `README.md` and `CHANGELOG.md`.
 
+The driver in `driver/` is a package of its own, which other projects use: keep the app out of
+it, and mind that renaming something there breaks their code. Its tests are in `driver/tests`.
+
 How the files fit together is under "How it works" in the README, and the hardware is
 described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Especially useful
 
-- **Raw recordings from other MK3s.** `python mk3.py --raw` prints the reports. Firmware
+- **Raw recordings from other MK3s.** `python -m og_mk3 --raw` prints the reports. Firmware
   differences, and the bits nobody has identified yet, are hard to find with one device.
-- **Linux.** The app isn't built for it. The driver (`mk3.py`, `mk3_screens.py`) uses only
-  portable libraries but hasn't been tried there.
+- **Linux.** The app isn't built for it. The driver ([og-mk3](driver)) uses only portable
+  libraries, and its tests run there, but it hasn't been tried with an MK3.
 
 Contributions are under the project's [MIT license](LICENSE).

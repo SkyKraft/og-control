@@ -278,8 +278,7 @@ step settings are saved and restored on the next run: by the app in
 
 | File | |
 |---|---|
-| `mk3.py` | The MK3 over USB HID: decodes pads, buttons, knobs, encoder, strip; sets every light |
-| `mk3_screens.py` | The two 480x272 screens over USB bulk transfers, run-length encoded, sending only the rectangle that changed |
+| [`driver/`](driver) | **og-mk3**, the driver, as a package any Python project can use: the MK3 over USB HID (pads, buttons, knobs, encoder, strip, every light), and its two 480x272 screens over USB bulk transfers |
 | `mk3_dashboard.py` | What the screens show: the HUD, drawn with Pillow at 2x with a bloom, animated on a thread |
 | `mk3_live.py` | A mirror of the Live set over OSC (AbletonOSC), and the MK3-to-Live mapping |
 | `mk3_midi.py` | The bridge: pad modes, MIDI, lights, settings, and the main loop |
@@ -298,8 +297,8 @@ step settings are saved and restored on the next run: by the app in
 | `mk3_game.py` | The memory game |
 | `mk3_music.py` | Dancing to the Mac's music: `app/audiotap.swift` (a Core Audio process tap) pipes in what's playing; beats, tempo and a spectrum come out, for the lights and the screens |
 
-The hardware's protocol is written up in [docs/PROTOCOL.md](docs/PROTOCOL.md), for anyone
-writing their own driver. In short, as found on this MK3 and in the projects credited below: pad reports list
+**Building something else with an MK3?** Use [og-mk3](driver) from Python. The hardware's
+protocol is written up in [docs/PROTOCOL.md](docs/PROTOCOL.md), for other languages. In short, as found on this MK3 and in the projects credited below: pad reports list
 events (3 bytes each) up to the first all-zero slot; anything after it is stale. A press
 starts with a hit, or a "soft touch" if it starts gently. The touch strip's position is in
 bytes 30-31 (1-1024, 0 = untouched). The screens take RGB565, high byte first, and a

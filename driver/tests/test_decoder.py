@@ -1,16 +1,13 @@
-"""mk3.py's report decoding, on reports shaped like the ones recorded from the real MK3."""
-from helpers import check, finish
+"""Decoding reports, on ones shaped like the ones recorded from the real MK3."""
+from checks import check, finish
 
-import mk3
-from mk3 import Event
-
-PRESSURE, HIT, SOFT, TOUCH_RELEASE, RELEASE = mk3.PAD_PRESSURE, mk3.PAD_HIT, mk3.PAD_SOFT_TOUCH, mk3.PAD_TOUCH_RELEASE, mk3.PAD_RELEASE
+from og_mk3 import (PAD_HIT as HIT, PAD_PRESSURE as PRESSURE, PAD_RELEASE as RELEASE, PAD_SOFT_TOUCH as SOFT,
+                    PAD_TOUCH_RELEASE as TOUCH_RELEASE, Decoder, Event)
 
 
 def decoder():
-    m = mk3.MaschineMK3.__new__(mk3.MaschineMK3)  # no USB: just the decoding state
-    m._last_controls, m.pads_down = None, set()
-    m._decode_controls(BASE)
+    m = Decoder()
+    m.decode(BASE)
     return m
 
 

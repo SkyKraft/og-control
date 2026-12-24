@@ -1,7 +1,8 @@
 # The Maschine MK3's USB protocol
 
 What this project knows about talking to the MK3 directly, for anyone writing their own
-driver. It describes what `mk3.py` and `mk3_screens.py` do, on one MK3; if yours differs,
+driver. In Python, the [og-mk3 package](../driver) already does all this. It describes what
+`controls.py` and `screens.py` there do, on one MK3; if yours differs,
 please open an issue. Offsets count from the report ID, which is byte 0.
 
 USB vendor `0x17CC`, product `0x1600`.
@@ -21,7 +22,7 @@ starting state.
 
 | Bytes | What |
 |---|---|
-| 1-10 | Buttons and touches, one bit each, bit 0 first: the table is `BUTTON_BITS` in `mk3.py` |
+| 1-10 | Buttons and touches, one bit each, bit 0 first: the table is `BUTTON_BITS` in `controls.py` |
 | 11 | Main encoder position, low 4 bits, wrapping |
 | 12-27 | Knobs 1-8, 16-bit little-endian, 0-999, endless and wrapping |
 | 28-29 | A counter |
@@ -55,7 +56,7 @@ reports; reading it gives phantom hits.
 
 ## Output report `0x80`: button lights (63 bytes)
 
-One byte per light after the ID, in the order of `BUTTON_LEDS` in `mk3.py`. Most take a
+One byte per light after the ID, in the order of `BUTTON_LEDS` in `controls.py`. Most take a
 brightness, 0-127. The browser, group and encoder-direction lights take an indexed colour.
 
 ## Output report `0x81`: strip and pad lights (42 bytes)

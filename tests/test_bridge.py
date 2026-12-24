@@ -6,9 +6,9 @@ import time
 
 from helpers import OUTPUT, FakeDevice, FakeMidi, check, finish, press, quiet, tap
 
-import mk3
+import og_mk3 as mk3
 import mk3_midi
-from mk3 import Event
+from og_mk3 import Event
 
 mk3_midi.SETTINGS_FILE = OUTPUT / "test_settings.json"  # never the real one
 

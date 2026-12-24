@@ -9,7 +9,7 @@ import mk3_kit
 import mk3_midi
 import mk3_patterns
 import mk3_song
-from mk3 import Event
+from og_mk3 import Event
 
 mk3_midi.SETTINGS_FILE = OUTPUT / "test_settings.json"  # never the real one
 RealKit = mk3_kit.Kit

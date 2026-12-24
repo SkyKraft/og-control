@@ -1,13 +1,13 @@
 """Hit ripples: every pad you hit sends a ring of its colour out across the MK3's lights,
 the strip and the buttons, harder hits further and brighter, like the screens' shockwaves.
 
-They're drawn over the bridge's own lights (which mk3.MaschineMK3 remembers while
+They're drawn over the bridge's own lights (which mk3.MK3 remembers while
 lights_held is set) and lit lights stay as they are, so a ripple passes over the panel
 without hiding what's on it; when the last one's gone the bridge's lights go back.
 """
 import math
 
-import mk3
+import og_mk3 as mk3
 from mk3_lightshow import COLORED, PADS, PLACES, Frame
 
 FPS = 50

@@ -91,7 +91,7 @@ from pathlib import Path
 
 import rtmidi
 
-import mk3
+import og_mk3 as mk3
 import mk3_fx
 import mk3_game
 import mk3_kit
@@ -103,7 +103,7 @@ import mk3_patterns
 import mk3_platform
 import mk3_sampler
 import mk3_song
-import mk3_screens
+from og_mk3 import screens as mk3_screens
 from mk3_dashboard import THEMES, Dashboard
 
 PORT_NAME = "OG Control"
@@ -1403,12 +1403,16 @@ def open_ports():
     return midi_out, midi_in
 
 
+def say_waiting():
+    print("Waiting for the Maschine MK3: plug it in (and close Native Instruments software)...")
+
+
 def reconnect(bridge, stop=None):
     """The MK3 has gone: release held notes, wait for it to come back, carry on.
     Returns the new device, or None if `stop` was set while waiting."""
     print("Maschine MK3 unplugged: held notes released; waiting for it to come back...")
     bridge.release_all()  # the MIDI note-offs still go out; the lights just stay dark
-    device = mk3.connect(wait=True, stop=stop)
+    device = mk3.connect(wait=True, stop=stop, on_wait=say_waiting)
     if device is None:
         return None
     bridge.device = bridge.game.device = device
@@ -1457,7 +1461,7 @@ def run(channel=None, curve=0.5, aftertouch=False, stop=None, status=None, mirro
     status.update(mk3=False, live=False, mode="")
     if show_options is None:
         show_options = {"sound": True, "idle_after": mk3_lightshow.IDLE_AFTER, "music": True, "ripples": True}
-    device = mk3.connect(wait=True, stop=stop)
+    device = mk3.connect(wait=True, stop=stop, on_wait=say_waiting)
     if device is None:
         return
     status["mk3"] = True

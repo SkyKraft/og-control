@@ -6,10 +6,10 @@ import time
 import fake_live
 from helpers import FAKE_PORTS, FakeDevice, FakeMidi, check, finish, press, quiet, save_sheet, still_dashboard, tap
 
-import mk3
+import og_mk3 as mk3
 import mk3_live
 import mk3_midi
-from mk3 import Event
+from og_mk3 import Event
 
 fake_live.start(*FAKE_PORTS)
 device, midi = FakeDevice(), FakeMidi()

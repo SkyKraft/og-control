@@ -44,8 +44,8 @@ from pythonosc.dispatcher import Dispatcher
 from pythonosc.osc_server import BlockingOSCUDPServer
 from pythonosc.udp_client import SimpleUDPClient
 
-import mk3
-from mk3_screens import COLOR_RGB
+import og_mk3 as mk3
+from og_mk3 import COLOR_RGB
 
 HOST = "127.0.0.1"
 SEND_PORT, RECEIVE_PORT = 11000, 11001

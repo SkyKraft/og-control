@@ -4,7 +4,7 @@ wrong pad (or taking too long) and it's over. The screens keep the level and you
 """
 import random
 
-import mk3
+import og_mk3 as mk3
 from mk3_lightshow import Frame
 
 START_GAP = 0.55      # seconds between the sequence's pads in round 1

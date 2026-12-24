@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 from helpers import BACKGROUND, OUTPUT, FakeDevice, check, finish, sketch
 
-import mk3
+import og_mk3 as mk3
 import mk3_fx
 
 device = FakeDevice()

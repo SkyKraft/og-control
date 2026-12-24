@@ -9,7 +9,7 @@ from helpers import check, finish, quiet
 import numpy as np
 
 import mk3_midi
-import mk3_screens
+from og_mk3 import screens as mk3_screens
 
 
 class FakePort:

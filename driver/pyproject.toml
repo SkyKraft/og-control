@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "og-mk3"
+dynamic = ["version"]
+description = "The Maschine MK3's pads, knobs, buttons, lights and screens from Python, directly over USB"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Omee Ganatra" }]
+requires-python = ">=3.10"
+keywords = ["mk3", "midi-controller", "usb-hid", "music", "pads"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+]
+dependencies = ["hidapi>=0.14"]
+
+[project.optional-dependencies]
+screens = ["libusb-package>=1.0.26", "numpy>=1.24", "pillow>=10.1", "pyusb>=1.2"]
+
+[project.urls]
+Source = "https://github.com/SkyKraft/og-control/tree/main/driver"
+Protocol = "https://github.com/SkyKraft/og-control/blob/main/docs/PROTOCOL.md"
+Issues = "https://github.com/SkyKraft/og-control/issues"
+
+[tool.hatch.version]
+path = "src/og_mk3/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/og_mk3"]

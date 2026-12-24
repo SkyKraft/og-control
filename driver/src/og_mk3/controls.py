@@ -1,13 +1,6 @@
-#!/usr/bin/env python3
-"""Starter driver for the Native Instruments Maschine MK3, talking to it directly over USB HID.
+"""The MK3's pads, buttons, knobs, encoder, touch strip and lights, over USB HID.
 
-Reads pads, buttons, knobs and the main encoder, and lights each pad when you hit it.
-
-    .venv/bin/python mk3.py          # print events, light pads
-    .venv/bin/python mk3.py --raw    # also print raw reports (for working out unknown bytes)
-    .venv/bin/python mk3.py --pressure  # also print pad pressure while pads are held
-
-Close Maschine and other Native Instruments software first: only one program can own the device.
+Only one program can own them: close Maschine and other Native Instruments software first.
 
 Pads are numbered 0-15 from the top-left, row by row:
      0  1  2  3
@@ -15,10 +8,10 @@ Pads are numbered 0-15 from the top-left, row by row:
      8  9 10 11
     12 13 14 15
 
-Protocol layout comes from the device's HID report descriptor plus community
-reverse-engineering (Drachenkaetzchen/cabl, srose-io/maschine3-hal).
+The protocol is written up in docs/PROTOCOL.md of https://github.com/SkyKraft/og-control.
+It comes from the device's HID report descriptor plus community reverse-engineering
+(Drachenkaetzchen/cabl, srose-io/maschine3-hal).
 """
-import argparse
 import time
 from typing import NamedTuple
 
@@ -86,7 +79,19 @@ COLORS = ["red", "orange", "light_orange", "warm_yellow", "yellow", "lime", "gre
           "cyan", "turquoise", "blue", "plum", "violet", "purple", "magenta", "fuchsia"]
 
 
+# On-screen colour for each of COLORS, so screen and pad colours match.
+COLOR_RGB = {
+    "red": (230, 45, 45), "orange": (240, 110, 35), "light_orange": (245, 150, 55),
+    "warm_yellow": (245, 190, 55), "yellow": (235, 225, 55), "lime": (165, 220, 55),
+    "green": (60, 200, 75), "mint": (50, 210, 145), "cyan": (40, 200, 215),
+    "turquoise": (40, 160, 230), "blue": (55, 95, 240), "plum": (120, 75, 225),
+    "violet": (160, 75, 225), "purple": (200, 65, 215), "magenta": (230, 55, 170),
+    "fuchsia": (235, 65, 120),
+}
+
+
 def led_value(color, bright=True):
+    """The value that sets a pad, strip or coloured button light to one of COLORS."""
     return 4 * (COLORS.index(color) + 1) + (2 if bright else 0)
 
 
@@ -98,44 +103,19 @@ class Event(NamedTuple):
     value: int = 0  # turn amount, pot level, pad velocity/pressure (0-4095) or strip position
 
 
-class MaschineMK3:
+class Decoder:
+    """Turns the MK3's raw input reports into Events, with no device needed: for recordings,
+    tests, or reports read some other way. The first controls report is the starting state,
+    and gives no events."""
+
     def __init__(self):
-        self.dev = hid.device()
-        self.dev.open(VID, PID)
-        self.strip_leds = [0] * 25
-        self.pad_leds = [0] * 16
-        self.button_leds = [0] * len(BUTTON_LEDS)
-        self.lights_held = False  # a light show has the lights: show() and show_buttons() only remember
         self.knob_pos = None  # last reported position of each knob
         self.pot_levels = None
         self.pads_down = set()
         self._last_controls = None
-        self.last_report = None  # most recent raw report read by poll()
-        self.connected = True    # False once a read or write fails: unplugged
-        # The device only reports changes, so ask for the current state as the baseline.
-        self._decode_controls(self.dev.get_input_report(REPORT_CONTROLS, 42))
-
-    def close(self):
-        if self.connected:
-            try:
-                self.clear()
-            except OSError:
-                pass
-        self.dev.close()
-
-    def poll(self, timeout_ms=100):
-        """Wait up to timeout_ms for one report and return the events in it."""
-        try:
-            report = self.dev.read(64, timeout_ms)
-        except OSError:
-            self.connected = False
-            raise
-        if not report:
-            return []
-        self.last_report = report
-        return self.decode(report)
 
     def decode(self, report):
+        """The events in one raw report: a sequence of byte values, the report ID first."""
         if report[0] == REPORT_CONTROLS:
             return self._decode_controls(report)
         if report[0] == REPORT_PADS:
@@ -146,7 +126,7 @@ class MaschineMK3:
         prev, self._last_controls = self._last_controls, r
         knobs = [r[12 + 2 * k] | r[13 + 2 * k] << 8 for k in range(8)]
         pots = [r[36 + 2 * p] | r[37 + 2 * p] << 8 for p in range(3)]
-        if prev is None:  # baseline from __init__
+        if prev is None:  # the starting state
             self.knob_pos, self.pot_levels = knobs, pots
             return []
 
@@ -209,6 +189,63 @@ class MaschineMK3:
                 events.append(Event("pad", pad, "pressure", value))
         return events
 
+
+class MK3(Decoder):
+    """An open MK3. Raises OSError if it isn't plugged in or another program has it.
+
+    Set lights with set_pad(), set_button() or in strip_leds (25 led_value()s, left to right),
+    then send them with show() (pads and strip) and show_buttons()."""
+
+    def __init__(self):
+        super().__init__()
+        self.dev = hid.device()
+        self.dev.open(VID, PID)
+        self.strip_leds = [0] * 25
+        self.pad_leds = [0] * 16
+        self.button_leds = [0] * len(BUTTON_LEDS)
+        self.lights_held = False  # a light show has the lights: show() and show_buttons() only remember
+        self.last_report = None  # most recent raw report read by poll()
+        self.connected = True    # False once a read or write fails: unplugged
+        # The device only reports changes, so ask for the current state as the baseline.
+        try:
+            self._decode_controls(self.dev.get_input_report(REPORT_CONTROLS, 42))
+        except OSError:
+            self.dev.close()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def close(self):
+        """Switch every light off and let go of the MK3."""
+        if self.connected:
+            try:
+                self.clear()
+            except OSError:
+                pass
+        self.dev.close()
+
+    def poll(self, timeout_ms=100):
+        """Wait up to timeout_ms for one report and return the events in it, a list that may
+        be empty. Raises OSError once the MK3 is unplugged."""
+        try:
+            report = self.dev.read(64, timeout_ms)
+        except OSError:
+            self.connected = False
+            raise
+        if not report:
+            return []
+        self.last_report = report
+        return self.decode(report)
+
+    def events(self):
+        """Every event as it happens, until the MK3 is unplugged (OSError)."""
+        while True:
+            yield from self.poll()
+
     def set_pad(self, pad, color=None, bright=True):
         """Set one pad's colour (None = off). Call show() to send it."""
         self.pad_leds[pad] = led_value(color, bright) if color else 0
@@ -266,58 +303,20 @@ def present():
     return bool(hid.enumerate(VID, PID))
 
 
-def connect(wait=False, stop=None):
-    """Open the MK3, or exit with a hint if that fails. With wait=True, keep trying
-    (once a second) until it's plugged in and free, or until `stop` (an Event) is set,
-    which returns None."""
+def connect(wait=False, stop=None, on_wait=None):
+    """Open the MK3; raises OSError with a hint if that fails. With wait=True, keep trying
+    (once a second) until it's plugged in and free, or until `stop` (a threading.Event) is
+    set, which returns None. `on_wait`, if given, is called once if there's a wait."""
     waiting = False
     while not (stop and stop.is_set()):
         try:
-            return MaschineMK3()
+            return MK3()
         except OSError as e:
             if not wait:
-                raise SystemExit(f"Couldn't open the Maschine MK3 ({e}). "
-                                 "Is it plugged in, and is Maschine / Native Instruments software closed?")
-            if not waiting:
-                print("Waiting for the Maschine MK3: plug it in (and close Native Instruments software)...")
-                waiting = True
+                raise OSError(f"Couldn't open the Maschine MK3 ({e}). "
+                              "Is it plugged in, and is Maschine / Native Instruments software closed?") from e
+            if on_wait and not waiting:
+                on_wait()
+            waiting = True
             time.sleep(1)
     return None
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Read the Maschine MK3 and light pads you hit.")
-    parser.add_argument("--raw", action="store_true",
-                        help="also print each raw report that differs from the previous one")
-    parser.add_argument("--pressure", action="store_true",
-                        help="also print pad pressure (aftertouch) updates while pads are held")
-    args = parser.parse_args()
-
-    mk3 = connect()
-    print("Connected. Hit pads, press buttons, turn knobs. Ctrl+C to quit.")
-    last_raw = {}
-    try:
-        mk3.sweep()
-        while True:
-            events = mk3.poll()
-            report = mk3.last_report
-            if args.raw and report and last_raw.get(report[0]) != report:
-                print("raw", bytes(report).hex(" "))
-                last_raw[report[0]] = report
-            for ev in events:
-                if ev.action != "pressure" or args.pressure:
-                    print(f"{ev.kind:8} {ev.target!s:15} {ev.action:13} {ev.value or ''}")
-                if ev.kind == "pad" and ev.action == "hit":
-                    mk3.set_pad(ev.target, COLORS[ev.target])
-                    mk3.show()
-                elif ev.kind == "pad" and ev.action == "release":
-                    mk3.set_pad(ev.target, None)
-                    mk3.show()
-    except KeyboardInterrupt:
-        print()
-    finally:
-        mk3.close()
-
-
-if __name__ == "__main__":
-    main()

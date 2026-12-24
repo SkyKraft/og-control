@@ -8,7 +8,7 @@ from helpers import OUTPUT, FakeDevice, FakeMidi, check, finish, press, quiet
 import mk3_kit
 import mk3_midi
 import mk3_sampler
-from mk3 import Event
+from og_mk3 import Event
 
 mk3_midi.SETTINGS_FILE = OUTPUT / "test_settings.json"  # never the real one
 RealKit = mk3_kit.Kit

@@ -1,13 +1,15 @@
 """Draw on the Maschine MK3's two 480x272 colour screens.
 
 The screens sit on their own USB interface (5, bulk endpoint 0x04), separate from the
-pads and buttons, so this works alongside mk3.py. Pixels are RGB565, high byte first;
+pads and buttons, so this works alongside MK3, or without it. Pixels are RGB565, high byte first;
 display 0 is the left screen, 1 the right. Measured on the MK3: the link carries ~6-7 MB/s
 and each update costs ~5 ms on top, so a full frame takes 35 ms raw. Two things cut that
 down: frames are run-length encoded with the display's repeat command, and only the
 rectangle that changed since the last frame is sent (the header's x, y, width and height
 fields take any rectangle, pixel pairs wide). A typical frame of the HUD (~125 KB
 encoded) takes ~20 ms whole; a turning knob's changes, ~7 ms.
+
+Needs the "screens" extra: pip install "og-mk3[screens]".
 
     screens = Screens()
     screens.show(0, Image.new("RGB", (WIDTH, HEIGHT), "navy"))
@@ -18,23 +20,14 @@ import usb.core
 import usb.util
 from PIL import Image, ImageChops
 
-VID, PID = 0x17CC, 0x1600
+from .controls import PID, VID
+
 WIDTH, HEIGHT = 480, 272
 DISPLAY_INTERFACE = 5
 DISPLAY_ENDPOINT = 0x04
 TRANSMIT, REPEAT = 0x00, 0x01  # commands: send N pixel pairs / repeat one pixel pair N times
 FRAME_END = bytes([0x03, 0, 0, 0, 0x40, 0, 0, 0])  # blit, then end of data
 MIN_RUN = 4                    # shorter runs of equal pixel pairs are cheaper sent as is
-
-# On-screen colour for each mk3.COLORS LED colour, so screen and pad colours match.
-COLOR_RGB = {
-    "red": (230, 45, 45), "orange": (240, 110, 35), "light_orange": (245, 150, 55),
-    "warm_yellow": (245, 190, 55), "yellow": (235, 225, 55), "lime": (165, 220, 55),
-    "green": (60, 200, 75), "mint": (50, 210, 145), "cyan": (40, 200, 215),
-    "turquoise": (40, 160, 230), "blue": (55, 95, 240), "plum": (120, 75, 225),
-    "violet": (160, 75, 225), "purple": (200, 65, 215), "magenta": (230, 55, 170),
-    "fuchsia": (235, 65, 120),
-}
 
 
 def rgb565(image):
@@ -100,7 +93,7 @@ def pack(pixels):
 
 class NoScreens:
     """Stands in for Screens when they can't be claimed (on Windows, until their USB interface
-    has the WinUSB driver), so the dashboard still draws for the app's window."""
+    has the WinUSB driver), so a program can carry on without them."""
 
     def show(self, display, image):
         pass
@@ -116,6 +109,10 @@ class NoScreens:
 
 
 class Screens:
+    """The two screens. Raises OSError if the MK3 isn't there or something else has its
+    screens; on Windows without the WinUSB driver, NotImplementedError; without a USB
+    library, ValueError."""
+
     def __init__(self):
         self.dev = None
         self.reopen()
@@ -134,6 +131,8 @@ class Screens:
     def show(self, display, image):
         """Show a 480x272 image on display 0 (left) or 1 (right), sending only the
         rectangle that changed since the last one."""
+        if image.size != (WIDTH, HEIGHT):
+            raise ValueError(f"the image is {image.size[0]}x{image.size[1]}, not {WIDTH}x{HEIGHT}")
         pixels = rgb565_array(image)
         last, self.shown[display] = self.shown[display], None  # unknown until it has gone
         box = (0, 0, WIDTH, HEIGHT) if last is None else changed_box(last, pixels)

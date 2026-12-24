@@ -454,7 +454,7 @@ def score_groove(t, now):
 # --- the lights
 
 def music_frame(groove, now):
-    """The lights for a Groove: (strip, pads, buttons) for MaschineMK3.show_frame."""
+    """The lights for a Groove: (strip, pads, buttons) for MK3.show_frame."""
     f = Frame()
     pulse = groove.pulse()
     hue = groove.hue

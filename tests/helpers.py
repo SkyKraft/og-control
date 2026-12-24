@@ -1,7 +1,7 @@
 """Shared bits for the tests: a fake MK3 and MIDI port, and a tiny check() reporter.
 
 Each test is a plain script; tests/run_all.py runs them one by one. Importing this module
-puts the project on sys.path, so `import mk3` etc. work.
+puts the project on sys.path, so `import mk3_midi` etc. work.
 """
 import contextlib
 import io
@@ -14,7 +14,7 @@ OUTPUT = Path(__file__).resolve().parent / "output"  # rendered previews, scratc
 OUTPUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(ROOT))
 
-import mk3  # noqa: E402  (needs the path above)
+import og_mk3 as mk3  # noqa: E402  (needs the path above)
 
 FAKE_PORTS = (12000, 12001)  # fake AbletonOSC: away from the real one on 11000/11001
 _results = []
@@ -40,8 +40,8 @@ class FakeDevice:
         self.lights_held = False
         self.frames = []  # light show frames: (strip, pads, buttons)
 
-    set_pad = mk3.MaschineMK3.set_pad
-    set_button = mk3.MaschineMK3.set_button
+    set_pad = mk3.MK3.set_pad
+    set_button = mk3.MK3.set_button
 
     def show(self):
         self.shows += 1
@@ -110,7 +110,7 @@ BACKGROUND, PANEL, OFF = (14, 14, 18), (30, 30, 36), (48, 48, 56)
 
 
 def light_rgb(value, colored):
-    from mk3_screens import COLOR_RGB
+    from og_mk3 import COLOR_RGB
     if not value:
         return OFF
     if not colored:

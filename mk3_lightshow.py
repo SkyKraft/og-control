@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-import mk3
+import og_mk3 as mk3
 import mk3_platform
 
 LENGTH = 10.0        # seconds
@@ -359,7 +359,7 @@ class Frame:
             values[16:41] = values[16:41][::-1]
 
     def encode(self):
-        """The MK3's values: (strip, pads, buttons) for MaschineMK3.show_frame."""
+        """The MK3's values: (strip, pads, buttons) for MK3.show_frame."""
         values = []
         for i, (level, hue) in enumerate(zip(self.level, self.hue)):
             if not COLORED[i]:
@@ -595,7 +595,7 @@ MUSIC_AFTER = 10.0   # seconds without a touch before the lights dance to music 
 
 class LightShow:
     """Plays the show on the MK3, a frame at a time from the bridge's loop. While it plays,
-    the bridge's own light changes are only remembered (mk3.MaschineMK3.lights_held), and
+    the bridge's own light changes are only remembered (mk3.MK3.lights_held), and
     any touch stops it and puts them back.
 
     With music playing on the Mac (mk3_music), the lights dance to it instead, MUSIC_AFTER

@@ -14,7 +14,7 @@ import mk3_midi
 import mk3_music
 import mk3_nowplaying
 import mk3_patterns
-from mk3 import Event
+from og_mk3 import Event
 
 mk3_midi.SETTINGS_FILE = OUTPUT / "test_settings.json"  # never the real one
 RealKit = mk3_kit.Kit

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from helpers import FakeDevice, FakeMidi, check, finish, quiet
 
-import mk3
+import og_mk3 as mk3
 import mk3_midi
 
 capture = Path(__file__).resolve().parent / "data" / "pad_capture.txt"
@@ -13,8 +13,7 @@ if not capture.exists():
     finish()
 
 reports = [list(bytes.fromhex(line.split(" ", 1)[1])) for line in capture.read_text().splitlines() if line]
-decoder = mk3.MaschineMK3.__new__(mk3.MaschineMK3)
-decoder.pads_down = set()
+decoder = mk3.Decoder()
 midi = FakeMidi()
 bridge = mk3_midi.MidiBridge(FakeDevice(), midi)
 down, problems, hits, releases = set(), [], 0, 0

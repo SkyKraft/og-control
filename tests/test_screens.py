@@ -8,8 +8,8 @@ from helpers import FakeDevice, FakeMidi, check, finish, press, quiet, save_shee
 
 import mk3_dashboard
 import mk3_midi
-import mk3_screens
-from mk3 import Event
+from og_mk3 import screens as mk3_screens
+from og_mk3 import Event
 
 DRAW_BUDGET = 0.06 if os.environ.get("CI") else 0.02  # seconds; a CI machine is shared and slow
 
@@ -51,61 +51,6 @@ check(f"drawing takes under 20 ms a screen (worst {max(timings) * 1000:.1f} ms)"
 check(f"compressed frames stay small (worst {max(sizes) // 1024} KB of 255)", max(sizes) < 160 * 1024, True)
 check("labels follow the mode: keyboard shows scales, with the current one active",
       (bridge.mode, bridge.display_buttons()[0]), ("chords", ("MAJOR", True)))
-
-# the compression round-trips: unpack the commands and compare with the raw pixels
-image = frames[1][0]
-raw = mk3_screens.rgb565(image)
-packed, pixels, i = mk3_screens.pack(raw), bytearray(), 0
-while i < len(packed):
-    code, count = packed[i], int.from_bytes(packed[i + 1:i + 4], "big")
-    if code == mk3_screens.TRANSMIT:
-        pixels += packed[i + 4:i + 4 + 4 * count]
-        i += 4 + 4 * count
-    else:
-        pixels += packed[i + 4:i + 8] * count
-        i += 8
-check("run-length packing unpacks to exactly the same pixels", bytes(pixels), raw)
-
-
-class FakeDisplayLink:
-    """Plays the screens' side of USB: applies each update to its own framebuffers."""
-
-    def __init__(self):
-        self.framebuffers = [bytearray(mk3_screens.WIDTH * mk3_screens.HEIGHT * 2) for _ in range(2)]
-        self.sent = 0
-
-    def write(self, endpoint, data, timeout):
-        self.sent += len(data)
-        display, x, y = data[2], int.from_bytes(data[8:10], "big"), int.from_bytes(data[10:12], "big")
-        w, h = int.from_bytes(data[12:14], "big"), int.from_bytes(data[14:16], "big")
-        body, out, i = data[16:-len(mk3_screens.FRAME_END)], bytearray(), 0
-        while i < len(body):
-            code, count = body[i], int.from_bytes(body[i + 1:i + 4], "big")
-            out += body[i + 4:i + 4 + 4 * count] if code == mk3_screens.TRANSMIT else body[i + 4:i + 8] * count
-            i += 4 + 4 * count if code == mk3_screens.TRANSMIT else 8
-        fb = self.framebuffers[display]
-        for row in range(h):
-            start = ((y + row) * mk3_screens.WIDTH + x) * 2
-            fb[start:start + 2 * w] = out[row * 2 * w:(row + 1) * 2 * w]
-
-
-# only what changed is sent, and the screens end up showing exactly the frames
-link = FakeDisplayLink()
-partial = mk3_screens.Screens.__new__(mk3_screens.Screens)
-partial.dev, partial.shown = link, [None, None]
-sequence = [image for pair in frames for image in pair]
-for image in sequence:
-    partial.show(0, image)
-check("updating only the changes leaves the screen showing exactly each frame",
-      bytes(link.framebuffers[0]), mk3_screens.rgb565(sequence[-1]))
-sent = link.sent
-partial.show(0, sequence[-1])
-check("an unchanged frame sends nothing", link.sent, sent)
-nudged = sequence[-1].copy()
-nudged.paste((255, 255, 255), (101, 50, 103, 52))  # a 2x2 dot
-partial.show(0, nudged)
-check(f"a small change sends a small update ({link.sent - sent} bytes)", link.sent - sent < 100, True)
-check("...and lands in the right place", bytes(link.framebuffers[0]), mk3_screens.rgb565(nudged))
 
 # power-on: the log and reactor, ignition, the shockwave crossing, the dials' sweep, the banner
 boot = still_dashboard(mk3_midi.MidiBridge(FakeDevice(), FakeMidi()))

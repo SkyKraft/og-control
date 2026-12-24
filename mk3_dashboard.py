@@ -39,7 +39,7 @@ playing, the bloom pumps on every beat and the brackets framing each screen puls
 
 Frames are drawn at twice the size and scaled down for smooth edges, with a neon bloom
 added on top (the backdrop, with the dials' unchanging parts, is cached). A sender thread
-takes them to USB while the next one draws, and mk3_screens sends only the rectangle
+takes them to USB while the next one draws, and og_mk3.screens sends only the rectangle
 that changed. Anything reacting to you animates at up to FPS: on the MK3 that's ~50 for a
 turning knob, ~25 a screen when hits light up both, where USB (~6-7 MB/s) is the limit.
 The idle HUD drifts (a scan beam, turning rings, a pulse along the knob rail) in
@@ -58,14 +58,15 @@ import time
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-import mk3
+import og_mk3 as mk3
 import mk3_lightshow
 from mk3_lightshow import SCORE, SPIRAL
 from mk3_live import rgb
 from mk3_waveform import Waveforms
-from mk3_screens import COLOR_RGB, HEIGHT, WIDTH
+from og_mk3 import COLOR_RGB
+from og_mk3.screens import HEIGHT, WIDTH
 
-FPS = 60               # the cap: in practice, as fast as USB takes the changes (see mk3_screens)
+FPS = 60               # the cap: in practice, as fast as USB takes the changes (see og_mk3.screens)
 AMBIENT_FPS = 12       # the idle drift: slow enough to cost little
 STANDBY = 180          # seconds without input (and Live stopped) before the HUD holds still
 SS = 2                 # supersampling: draw at 2x, then scale down
