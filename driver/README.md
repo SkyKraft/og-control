@@ -7,18 +7,22 @@ Native Instruments software or custom firmware involved.
 It's the driver from [OG Control](https://github.com/SkyKraft/og-control), on its own, for
 building something else with an MK3.
 
+> **0.1.0 is an early release.** Its code comes from an app used with a real MK3, but the package
+> itself has only had automated tests, and nobody has tried it on Linux with an MK3. Please
+> [say how it goes](https://github.com/SkyKraft/og-control/issues).
+
 ## Install
 
-It isn't on PyPI yet, so install it from GitHub. Python 3.10 or newer.
+Python 3.10 or newer.
 
 ```bash
-pip install "og-mk3 @ git+https://github.com/SkyKraft/og-control#subdirectory=driver"
+pip install og-mk3
 ```
 
 With the screens, which also need NumPy, Pillow and PyUSB:
 
 ```bash
-pip install "og-mk3[screens] @ git+https://github.com/SkyKraft/og-control#subdirectory=driver"
+pip install "og-mk3[screens]"
 ```
 
 Close Maschine and other Native Instruments software, then see what your MK3 sends:
