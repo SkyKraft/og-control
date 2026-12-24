@@ -116,6 +116,10 @@ settings folder, and **About**.
 
 ## Windows
 
+> **Not yet tried with a real MK3 on Windows.** The automated tests pass and the app opens,
+> but the pads, lights, screens and MIDI haven't been tested on hardware there. If you try it,
+> please open an issue and say how it went.
+
 Windows 10 or 11, 64-bit. Run `OG-Kontrol-<version>-Setup.exe` from [Releases](../../releases); it needs no administrator
 rights. The app lives in the system tray, with the same menu as on the Mac. Quit Maschine
 and any other Native Instruments software first. Two things need setting up once:
