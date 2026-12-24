@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as folder:
     for old in (newest, oldest):
         (old / "samples").mkdir(parents=True)
         (old / "settings.json").write_text(old.name)
+    support.mkdir()  # as macOS does, before the app gets to look
     check("the newest old folder is taken over", mk3_platform.adopt_old_data(support), newest)
     check("with its settings and samples", ((support / "settings.json").read_text(), (support / "samples").is_dir()),
           (newest.name, True))

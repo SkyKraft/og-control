@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.3.1
 
 - **A new name: OG Control.** The first time it opens, it takes over your settings, samples
   and Start at Login. What it can't change for you:
