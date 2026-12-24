@@ -58,7 +58,7 @@ class SettingsController(AppKit.NSObject):
         style = AppKit.NSWindowStyleMaskTitled | AppKit.NSWindowStyleMaskClosable
         self.window = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
             ((0, 0), (WIDTH, height)), style, AppKit.NSBackingStoreBuffered, False)
-        self.window.setTitle_("OG Kontrol Settings")
+        self.window.setTitle_("OG Control Settings")
         self.window.setReleasedWhenClosed_(False)
         self.window.center()
         view = self.window.contentView()

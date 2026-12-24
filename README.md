@@ -1,4 +1,4 @@
-# OG Kontrol
+# OG Control
 
 **Created by Omee Ganatra.**
 
@@ -12,7 +12,7 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
   Repeat locked to Live's grid, Fixed Velocity. With a Drum Rack, the pads are named
   after its sounds.
 - **Screens**: a neon heads-up display. Hits flash white-hot and throw sparks and
-  shockwaves, the last note lands with chromatic aberration, an arc reactor shows its
+  shockwaves, the last note lands with chromatic aberration, an energy core shows its
   velocity and clicks round on Live's beat, a timeline scrolls past over Live's beat grid,
   knobs are segmented dials. Mode changes glitch and decode in. At power-on, a diagnostic
   log counts to 100%, the reactor builds itself and ignites, and its shockwave lights up
@@ -38,7 +38,7 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
   explosion and new colours. The screens show its spectrum and tempo, turn red through a
   build-up and flash and shake on the drop. It hears whatever the Mac plays, through any
   output, with no extra drivers (macOS 14.2 or newer; the first time, macOS asks to allow
-  **System Audio Recording** for OG Kontrol). Not while Live plays; any touch stops it.
+  **System Audio Recording** for OG Control). Not while Live plays; any touch stops it.
 - **Built-in kit** (File): no DAW needed. The pads play drums and a synth through the
   Mac's speakers or interface with a few milliseconds' latency: 808, House and Lo-fi
   kits (Shift + File for the next), each with its own synth for Keyboard and Chords.
@@ -54,7 +54,7 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
 - **Parts in key** (Variation): a bassline, then chords, then a melody over one chord
   progression in the song's key, added to the looper (Shift + Variation takes one off).
 - **Song mode** (Arranger): keep loops on the pads, play them one after another as a song,
-  and export it (Shift + Arranger) as a WAV and a MIDI file to `~/Music/OG Kontrol`.
+  and export it (Shift + Arranger) as a WAV and a MIDI file to `~/Music/OG Control`.
 - **MIDI learn**: touch a knob and turn the encoder to change the CC it sends. Each app
   gets its own mapping, switched as you change apps.
 - **Settings window** (menu: Settings…, ⌘,): light shows, theme, kit, beat genre, MIDI
@@ -67,16 +67,16 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
   trap, dnb or reggaeton (Shift + Pattern for the next), different every time.
 - **Kit effects**: with the built-in kit, the touch strip in Perform mode sweeps a filter,
   holding Macro stutters it in time (Shift: faster), and Shift + Rec (without Live)
-  bounces it to a WAV in `~/Music/OG Kontrol`.
+  bounces it to a WAV in `~/Music/OG Control`.
 - **Music remote**: without Live, Shift + Play / Stop / Restart are play-pause, next and
   previous in Spotify or Music; Volume + the encoder turns the Mac's volume.
 - **Memory game** (Events): the pads play a sequence in their colours and sounds; play it
   back, one longer each round. Your best is kept.
 - **Hit ripples**: every pad hit sends a ring of its colour across the panel's lights.
-- **Themes** (Settings, or the menu): Arc Reactor, Mark 42 (red and gold), Matrix,
+- **Themes** (Settings, or the menu): Neon Core, Crimson Gold (red and gold), Phosphor,
   Synthwave, Stealth.
 - **Now Playing**: while the lights dance to Spotify or Apple Music, the right screen
-  shows the song, the artist and the album art (macOS asks once to let OG Kontrol ask
+  shows the song, the artist and the album art (macOS asks once to let OG Control ask
   them). The left screen changes visualizer every 32 beats: spectrum, oscilloscope,
   tunnel, particles.
 - **Clip view**: with Live, the right screen shows the selected track's clip, a MIDI
@@ -95,14 +95,14 @@ custom firmware involved: it's a Mac menu bar app or a [Windows tray app](#windo
 
 ## Install
 
-1. Download `OG-Kontrol-<version>.dmg` from [Releases](../../releases), open it and drag **OG Kontrol** to **Applications**.
+1. Download `OG-Control-<version>.dmg` from [Releases](../../releases), open it and drag **OG Control** to **Applications**.
 2. Quit Maschine and any other Native Instruments software (only one program can use the
-   MK3), then open OG Kontrol. Its pad grid icon appears in the menu bar; there's no
+   MK3), then open OG Control. Its pad grid icon appears in the menu bar; there's no
    Dock icon or window.
 3. The first time, it offers to install its **Ableton Live script** (AbletonOSC with this
    project's fixes). Say yes if you use Live; it's also in the menu later.
 
-It shows up in any music app as the MIDI device **OG Kontrol**. Its window shows the
+It shows up in any music app as the MIDI device **OG Control**. Its window shows the
 MK3's two screens, live and sharper than on the hardware: whatever you tap, turn or launch
 on the MK3 shows there too, with whether the MK3 and Live are connected. Close the window and
 the app keeps running in the menu bar; **Show Screens** in its menu brings it back (it opens
@@ -120,13 +120,13 @@ settings folder, and **About**.
 > but the pads, lights, screens and MIDI haven't been tested on hardware there. If you try it,
 > please open an issue and say how it went.
 
-Windows 10 or 11, 64-bit. Run `OG-Kontrol-<version>-Setup.exe` from [Releases](../../releases); it needs no administrator
+Windows 10 or 11, 64-bit. Run `OG-Control-<version>-Setup.exe` from [Releases](../../releases); it needs no administrator
 rights. The app lives in the system tray, with the same menu as on the Mac. Quit Maschine
 and any other Native Instruments software first. Two things need setting up once:
 
 1. **MIDI ports.** Windows can't make MIDI ports by itself. Install
    [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) and make two ports,
-   named exactly **OG Kontrol** (the pads to your music app) and **OG Kontrol Return** (your
+   named exactly **OG Control** (the pads to your music app) and **OG Control Return** (your
    music app to the pads' lights). Without them, everything but MIDI still works.
 2. **The MK3's screens.** Give them Windows' WinUSB driver: in
    [Zadig](https://zadig.akeo.ie), choose Options → List All Devices, pick **Maschine MK3
@@ -135,7 +135,7 @@ and any other Native Instruments software first. Two things need setting up once
    dark, while the app's window shows them all the same. If Native Instruments' own software
    is to use the MK3 again, undo this in Device Manager (Uninstall device).
 
-In Ableton Live, turn on Track for the input **OG Kontrol**, and for the output **OG Kontrol
+In Ableton Live, turn on Track for the input **OG Control**, and for the output **OG Control
 Return** if tracks should light the pads.
 
 Differences from the Mac: **Dancing to music** and **Sample the Mac** hear the built-in kit
@@ -159,8 +159,8 @@ From source: `py -3.12 -m venv .venv`, `.venv\Scripts\pip install -r requirement
 Ableton Live 11 or newer. In Live's **Preferences → Link, Tempo & MIDI**:
 
 1. Set a **Control Surface** slot to **AbletonOSC**, with Input and Output **None**.
-2. Under MIDI Ports, turn on **Track** for the input **OG Kontrol** (so the pads play
-   instruments), and for the output **OG Kontrol** if you want tracks to light the pads.
+2. Under MIDI Ports, turn on **Track** for the input **OG Control** (so the pads play
+   instruments), and for the output **OG Control** if you want tracks to light the pads.
    Leave Sync and MPE off on it.
 
 ## Running from source
@@ -177,7 +177,7 @@ scripts/install_abletonosc.sh                 # the Ableton Live script, for Liv
 
 Quit the app first if it's running: only one program can use the MK3. The bridge waits for
 the MK3 if it isn't plugged in, and connects to Live (and reconnects) by itself. It creates
-a virtual MIDI port called **OG Kontrol**. `scripts/install_autostart.sh` starts it
+a virtual MIDI port called **OG Control**. `scripts/install_autostart.sh` starts it
 automatically when you log in.
 
 ## Building the app
@@ -186,7 +186,7 @@ automatically when you log in.
 scripts/build_app.sh
 ```
 
-This makes `dist/OG Kontrol.app` and `dist/OG-Kontrol-<version>.dmg`. It fetches
+This makes `dist/OG Control.app` and `dist/OG-Control-<version>.dmg`. It fetches
 what it needs (uv, Python 3.13, the packages, AbletonOSC) into `build/`, and bundles all of
 it, so the app needs nothing else installed. The version is `VERSION` in `mk3_platform.py`; the
 icons are drawn by `app/make_icons.py`.
@@ -270,9 +270,9 @@ rhythm for that note (Shift: clear it).
 
 Mode, scale, key, octave, drum bank, strip mode, channel, knob values and the Live knob and
 step settings are saved and restored on the next run: by the app in
-`~/Library/Application Support/OG Kontrol/settings.json`, from source in
+`~/Library/Application Support/OG Control/settings.json`, from source in
 `mk3_settings.json`. Delete the file to start fresh. The app logs to
-`~/Library/Logs/OG Kontrol.log`.
+`~/Library/Logs/OG Control.log`.
 
 ## How it works
 
@@ -327,7 +327,7 @@ Python: `build/venv/bin/python tests/run_all.py` (after `scripts/build_app.sh`).
 - **No sound from Live**: if Live started without your audio interface, its audio engine
   is off; pick the device in Preferences → Audio.
 - **Pads don't play a track**: the track must be armed (selecting it from the MK3 does that)
-  and listen to OG Kontrol (or All Ins).
+  and listen to OG Control (or All Ins).
 
 ## Contributing
 
@@ -339,7 +339,7 @@ no MK3.
 [MIT](LICENSE). The packaged apps also bundle libraries under their own licenses, among them
 libusb and libsndfile (LGPL 2.1) and, on Windows, pystray (LGPL 3).
 
-OG Kontrol is an independent project. It isn't made, endorsed or supported by Native
+OG Control is an independent project. It isn't made, endorsed or supported by Native
 Instruments or Ableton; Maschine and Ableton Live are their trademarks.
 
 ## Credits

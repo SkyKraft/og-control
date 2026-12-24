@@ -30,7 +30,7 @@ class FakeApp:
 bridge = mk3_midi.MidiBridge(FakeDevice(), FakeMidi())
 bridge.profiles["Logic Pro"] = mk3_midi.default_mapping()
 bridge.profiles["Logic Pro"]["knobs"][0] = 74
-options = {"theme": "MARK 42"}
+options = {"theme": "CRIMSON GOLD"}
 status = {"settings": bridge.public_settings()}
 app = FakeApp()
 window = mk3_settings_window.SettingsController.alloc().initWithApp_options_status_(app, options, status)
@@ -38,7 +38,7 @@ window.show()
 controls = window.controls
 check("the toggles show the app's", [controls[k].state() for k, _ in mk3_settings_window.TOGGLES], [1, 1, 0, 1])
 check("the theme, kit and genre", [str(controls[k].titleOfSelectedItem()) for k in ("theme", "kit_style", "pattern_genre")],
-      ["Mark 42", "808", "House"])
+      ["Crimson Gold", "808", "House"])
 check("the mappings: Default first, then the apps", [str(t) for t in controls["profile"].itemTitles()],
       ["Default", "Logic Pro"])
 check("Default's knob CCs", [str(f.stringValue()) for f in window.knob_fields], [str(cc) for cc in range(14, 22)])

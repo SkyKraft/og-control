@@ -62,7 +62,7 @@ class ScreensWindow:
         """What's to be drawn around the screens: (message, status line, mode)."""
         s, paused = self.status, self.paused()
         if paused:
-            message = ("Paused", "Resume from OG Kontrol in the system tray.")
+            message = ("Paused", "Resume from OG Control in the system tray.")
         elif not s.get("mk3"):
             message = ("Waiting for the Maschine MK3", "Plug it in, and quit Maschine and other Native Instruments software.")
         else:
@@ -71,7 +71,7 @@ class ScreensWindow:
         status = [(GREEN, "MK3 connected") if s.get("mk3") else (GREY if paused else AMBER, "MK3 not connected"),
                   (GREEN, "Ableton Live connected") if s.get("live") else (GREY, "Ableton Live not connected")]
         if s.get("mk3") and port and port.port is None:
-            status.append((AMBER, 'No "OG Kontrol" MIDI port: make it in loopMIDI'))
+            status.append((AMBER, 'No "OG Control" MIDI port: make it in loopMIDI'))
         if s.get("mk3") and s.get("screens") is False:
             status.append((AMBER, "MK3 screens need WinUSB (see the README)"))
         mode = s.get("mode", "").capitalize() if s.get("mk3") and not paused else ""
@@ -134,7 +134,7 @@ class SettingsWindow:
         self.root, self.app, self.options, self.status, self.running_apps = root, app, options, status, running_apps
         self.shown_profile = DEFAULT_PROFILE
         self.window = tk.Toplevel(root, padx=20, pady=14)
-        self.window.title("OG Kontrol Settings")
+        self.window.title("OG Control Settings")
         self.window.resizable(False, False)
         self.window.protocol("WM_DELETE_WINDOW", self.window.withdraw)
         self.vars, self.controls, self.knob_vars = {}, {}, []

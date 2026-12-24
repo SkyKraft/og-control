@@ -6,9 +6,11 @@ import winreg
 from ctypes import wintypes
 from pathlib import Path
 
+from mk3_platform import OLD_NAMES
+
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-RUN_VALUE = "OG Kontrol"
-MUTEX = "Local\\OGKontrolOneCopy"
+RUN_VALUE = "OG Control"
+MUTEX = "Local\\OGControlOneCopy"
 ERROR_ALREADY_EXISTS = 183
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 KEYEVENTF_KEYUP = 2
@@ -90,6 +92,17 @@ def set_start_at_login(on):
             winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, f'"{sys.executable}"')
         else:
             winreg.DeleteValue(key, RUN_VALUE)
+
+
+def update_start_at_login(old_names=OLD_NAMES):
+    """Start at Login, if it was turned on under an old name, opens this app instead."""
+    for name in old_names:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, name)
+        except OSError:
+            continue  # it wasn't on
+        set_start_at_login(True)
 
 
 def press(name, times=1):

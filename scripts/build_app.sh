@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build "OG Kontrol.app" and its installer, dist/OG-Kontrol-<version>.dmg.
+# Build "OG Control.app" and its installer, dist/OG-Control-<version>.dmg.
 # Needs git, Python 3 and an internet connection (for uv, Python 3.13, the packages and
 # AbletonOSC). PyInstaller doesn't support Python 3.14+ yet, so the app is built with 3.13
 # in build/venv, apart from the project's own .venv.
@@ -9,8 +9,8 @@ PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT"
 VERSION="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' mk3_platform.py)"
 VENV=build/venv
-APP="dist/OG Kontrol.app"
-DMG="dist/OG-Kontrol-$VERSION.dmg"
+APP="dist/OG Control.app"
+DMG="dist/OG-Control-$VERSION.dmg"
 
 echo "== Python 3.13 and packages"
 UV="$(command -v uv || true)"
@@ -34,16 +34,16 @@ echo "== Icons"
 echo "== $APP"
 "$VENV/bin/pyinstaller" --noconfirm --clean --log-level WARN \
     --distpath dist --workpath build/pyinstaller app/mk3_controller.spec
-rm -rf "dist/OG Kontrol"  # the loose copy PyInstaller leaves next to the .app
+rm -rf "dist/OG Control"  # the loose copy PyInstaller leaves next to the .app
 codesign --verify --deep "$APP"
 
 echo "== $DMG"
 STAGE=build/dmg
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/OG Kontrol.app"
+ditto "$APP" "$STAGE/OG Control.app"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "OG Kontrol $VERSION" -srcfolder "$STAGE" -format UDZO "$DMG"
+hdiutil create -quiet -volname "OG Control $VERSION" -srcfolder "$STAGE" -format UDZO "$DMG"
 rm -rf "$STAGE"
 
 echo

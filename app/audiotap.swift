@@ -2,7 +2,7 @@
 // tap on everything (macOS 14.2+), so it hears the music whatever it plays through, with
 // no loopback driver. Writes the sample rate on a line ("rate 48000"), then mono float32
 // samples to stdout until stdout closes. `--exclude PID` leaves that process's own sound
-// out (OG Kontrol's built-in kit); it only counts once the process has made a sound, so
+// out (OG Control's built-in kit); it only counts once the process has made a sound, so
 // when it does, audiotap stops and mk3_music starts it again, leaving it out. The first run asks for "System Audio Recording"
 // permission (System Settings > Privacy & Security); without it the tap is silent.
 //
@@ -60,7 +60,7 @@ var tapID = AudioObjectID(kAudioObjectUnknown)
 check(AudioHardwareCreateProcessTap(tap, &tapID), "Creating the tap")
 
 let aggregate: [String: Any] = [
-    kAudioAggregateDeviceNameKey: "OG Kontrol tap",
+    kAudioAggregateDeviceNameKey: "OG Control tap",
     kAudioAggregateDeviceUIDKey: UUID().uuidString,
     kAudioAggregateDeviceMainSubDeviceKey: outputUID as String,
     kAudioAggregateDeviceIsPrivateKey: true,

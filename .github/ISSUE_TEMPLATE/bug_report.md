@@ -9,10 +9,10 @@ labels: bug
 **How to make it happen**
 
 **Your setup**
-- OG Kontrol version:
+- OG Control version:
 - macOS or Windows version:
 - Ableton Live version, if you use it:
 - Is any Native Instruments software running?
 
-**Log** (macOS: `~/Library/Logs/OG Kontrol.log`, Windows: `%LOCALAPPDATA%\OG Kontrol\Logs`).
+**Log** (macOS: `~/Library/Logs/OG Control.log`, Windows: `%LOCALAPPDATA%\OG Control\Logs`).
 Read it before pasting: it can contain track and song names.

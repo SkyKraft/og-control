@@ -1,11 +1,13 @@
 """What differs between the systems: the version, where things are kept, and the app's log."""
 import logging.handlers
 import os
+import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1.2.0"
-APP_NAME = "OG Kontrol"
+VERSION = "1.3.0"
+APP_NAME = "OG Control"
+OLD_NAMES = ("OG Kontrol", "MK3 Controller")  # what it was called before, newest first: only to find its data
 WINDOWS = sys.platform == "win32"
 LOG_LIMIT = 2_000_000  # bytes; then the log moves to "<name>.log.1" and starts again
 
@@ -31,6 +33,24 @@ else:
     CACHE = Path.home() / "Library" / "Caches" / APP_NAME
     LOG_FILE = Path.home() / "Library" / "Logs" / f"{APP_NAME}.log"
     LIVE_SCRIPTS = Path.home() / "Music" / "Ableton" / "User Library" / "Remote Scripts"
+
+
+
+def adopt_old_data(support=None):
+    """On the first run under this name, take over the settings and samples saved under an
+    old one. Returns the folder they came from, or None."""
+    support = support or SUPPORT
+    if support.exists():
+        return None
+    for name in OLD_NAMES:
+        old = support.with_name(name)
+        if old.is_dir():
+            try:
+                old.rename(support)
+            except OSError:  # Windows, with something in it still open
+                shutil.copytree(old, support, dirs_exist_ok=True)
+            return old
+    return None
 
 
 class LogStream:

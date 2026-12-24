@@ -1,4 +1,4 @@
-"""A drum kit and a synth inside OG Kontrol, so the MK3 plays sounds with no DAW open.
+"""A drum kit and a synth inside OG Control, so the MK3 plays sounds with no DAW open.
 
 Every sound is synthesized with numpy when a kit is chosen (no samples), and a small mixer
 plays them through the Mac's output with a few milliseconds' latency (sounddevice). In
@@ -8,7 +8,7 @@ note's pitch. File turns it on, Shift + File picks the next kit.
 
 Its output can be played with: a low-pass filter (the touch strip in Perform mode), a
 stutter repeating the last slice in time (hold Macro), and bounced to a WAV file
-(Shift + Rec without Live) in ~/Music/OG Kontrol.
+(Shift + Rec without Live) in ~/Music/OG Control.
 """
 import threading
 import time
@@ -22,7 +22,7 @@ import mk3_platform
 RATE = 48000
 VOICES = 24              # most sounds playing at once; the oldest goes first
 HISTORY = RATE           # samples of output kept, for the stutter to repeat
-BOUNCES = Path.home() / "Music" / "OG Kontrol"
+BOUNCES = Path.home() / "Music" / "OG Control"
 DRUMS = ["kick", "rim", "snare", "clap", "snare 2", "tom low", "hat", "tom low 2",
          "hat pedal", "tom mid", "hat open", "tom mid 2", "tom high", "crash", "tom high 2", "ride"]
 
@@ -273,7 +273,7 @@ class Kit:
         if not blocks:
             return None
         BOUNCES.mkdir(parents=True, exist_ok=True)
-        path = BOUNCES / time.strftime("OG Kontrol %Y-%m-%d %H.%M.%S.wav")
+        path = BOUNCES / time.strftime("OG Control %Y-%m-%d %H.%M.%S.wav")
         samples = (np.clip(np.concatenate(blocks), -1, 1) * 32767).astype("<i2")
         with wave.open(str(path), "wb") as f:
             f.setnchannels(1)

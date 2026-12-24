@@ -4,7 +4,7 @@ Mac's volume.
 
 Asked with AppleScript every couple of seconds, and only of an app that's already running
 (asking would open it otherwise, or ask where it is if it isn't installed). The first
-time, macOS asks to let OG Kontrol control Spotify or Music; without that, there's simply
+time, macOS asks to let OG Control control Spotify or Music; without that, there's simply
 nothing to show.
 """
 import io

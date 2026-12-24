@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OG Kontrol on Windows: the Maschine MK3 bridge as a system tray app, by Omee Ganatra.
+"""OG Control on Windows: the Maschine MK3 bridge as a system tray app, by Omee Ganatra.
 
 mk3_app.py's counterpart: runs the bridge (mk3_midi.run) in the background and shows in the
 tray whether the MK3 and Ableton Live are connected. scripts/build_windows.ps1 builds it.
@@ -26,7 +26,7 @@ import mk3_lightshow
 import mk3_midi
 import mk3_win32
 import mk3_window_tk
-from mk3_platform import APP_NAME, LIVE_SCRIPTS, LOG_FILE, SUPPORT, VERSION, LogStream
+from mk3_platform import APP_NAME, LIVE_SCRIPTS, LOG_FILE, SUPPORT, VERSION, LogStream, adopt_old_data
 
 AUTHOR = "Omee Ganatra"
 FROZEN = getattr(sys, "frozen", False)  # running from the built app
@@ -250,6 +250,7 @@ class App:
 
 
 def main():
+    adopt_old_data()
     SUPPORT.mkdir(parents=True, exist_ok=True)
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     if FROZEN:
@@ -262,6 +263,8 @@ def main():
         return
     mk3_midi.SETTINGS_FILE = SUPPORT / "settings.json"
     print(f"--- {APP_NAME} {VERSION} starting (pid {os.getpid()})")
+    if FROZEN:
+        mk3_win32.update_start_at_login()
     App().run()
 
 

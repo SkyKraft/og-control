@@ -200,11 +200,11 @@ for name in mk3_dashboard.THEMES:
             themed_bridge.handle(ev)
 save_sheet(frames, "themes_preview.png")
 check(f"{len(mk3_dashboard.THEMES)} themes, each its own colours", len(set(looks)), len(mk3_dashboard.THEMES))
-check("Settings went round them all, back to the first", themed_bridge.theme, "ARC REACTOR")
+check("Settings went round them all, back to the first", themed_bridge.theme, "NEON CORE")
 with quiet():
     for ev in [Event("button", "shift", "press"), *press("settings"), Event("button", "shift", "release")]:
         themed_bridge.handle(ev)
 check("Shift + Settings goes back one", themed_bridge.theme, list(mk3_dashboard.THEMES)[-1])
-mk3_dashboard.apply_theme("ARC REACTOR")
+mk3_dashboard.apply_theme("NEON CORE")
 
 finish()

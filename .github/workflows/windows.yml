@@ -25,9 +25,9 @@ jobs:
       - name: Opens and stays open with no MK3
         shell: pwsh
         run: |
-          $app = Start-Process "dist\OG Kontrol\OG Kontrol.exe" -PassThru
+          $app = Start-Process "dist\OG Control\OG Control.exe" -PassThru
           Start-Sleep 20
-          $log = Get-Content "$env:LOCALAPPDATA\OG Kontrol\Logs\OG Kontrol.log" -Raw -ErrorAction SilentlyContinue
+          $log = Get-Content "$env:LOCALAPPDATA\OG Control\Logs\OG Control.log" -Raw -ErrorAction SilentlyContinue
           Write-Host $log
           if ($app.HasExited) { throw "It closed, with code $($app.ExitCode)" }
           if ($log -notmatch "starting") { throw "Nothing in the log" }
@@ -38,12 +38,12 @@ jobs:
         run: |
           # this machine has no sound device, so it should get as far as saying that
           $ErrorActionPreference = "Continue"
-          $out = & "dist\OG Kontrol\audiotap.exe" 2>&1 | Out-String
+          $out = & "dist\OG Control\audiotap.exe" 2>&1 | Out-String
           Write-Host $out
           if ($out -notmatch "No output device") { throw $out }
           exit 0
       - uses: actions/upload-artifact@v4
         with:
-          name: OG-Kontrol-Windows
-          path: dist/OG-Kontrol-*-Setup.exe
+          name: OG-Control-Windows
+          path: dist/OG-Control-*-Setup.exe
           if-no-files-found: error

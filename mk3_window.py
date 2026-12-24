@@ -183,7 +183,7 @@ class ScreensWindow:
                 changed = True
         s, paused = self.status, self.paused()
         if paused:
-            message = ("Paused", "Resume from OG Kontrol in the menu bar.")
+            message = ("Paused", "Resume from OG Control in the menu bar.")
         elif not s.get("mk3"):
             message = ("Waiting for the Maschine MK3", "Plug it in, and quit Maschine and other Native Instruments software.")
         else:

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""OG Kontrol: the Maschine MK3 bridge as a macOS menu bar app, by Omee Ganatra.
+"""OG Control: the Maschine MK3 bridge as a macOS menu bar app, by Omee Ganatra.
 
 Runs the bridge (mk3_midi.run) in the background and shows in the menu bar whether the
 MK3 and Ableton Live are connected. From the menu: pause/resume, install the Ableton Live
 script (AbletonOSC with this project's fixes, bundled in the app), start at login, and the
-log and settings. scripts/build_app.sh builds it into "OG Kontrol.app" and a .dmg.
+log and settings. scripts/build_app.sh builds it into "OG Control.app" and a .dmg.
 """
 import fcntl
 import os
@@ -23,11 +23,10 @@ import mk3_lightshow
 import mk3_midi
 import mk3_settings_window
 import mk3_window
-from mk3_platform import APP_NAME, LIVE_SCRIPTS, LOG_FILE, SUPPORT, VERSION, LogStream
+from mk3_platform import APP_NAME, LIVE_SCRIPTS, LOG_FILE, OLD_NAMES, SUPPORT, VERSION, LogStream, adopt_old_data
 
 AUTHOR = "Omee Ganatra"
 BUNDLE_ID = "com.omeeganatra.mk3controller"  # from when it was MK3 Controller: keeps its settings and permissions
-OLD_SUPPORT = SUPPORT.with_name("MK3 Controller")  # moved to SUPPORT on first run
 LOGIN_AGENT = Path.home() / "Library" / "LaunchAgents" / f"{BUNDLE_ID}.plist"
 FROZEN = getattr(sys, "frozen", False)  # running from the built .app
 HERE = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent
@@ -42,6 +41,34 @@ def alert(title, message, **buttons):
     """rumps.alert, in front: a menu bar app isn't the active app when its menu is used."""
     AppKit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
     return rumps.alert(title, message, **buttons)
+
+
+def app_bundle():
+    return Path(sys.executable).resolve().parents[2]  # .../OG Control.app
+
+
+def write_login_agent(bundle, agent=LOGIN_AGENT):
+    """Have macOS open the app at `bundle` at login."""
+    agent.parent.mkdir(parents=True, exist_ok=True)
+    agent.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>{BUNDLE_ID}</string>
+    <key>ProgramArguments</key>
+    <array><string>/usr/bin/open</string><string>-a</string><string>{bundle}</string></array>
+    <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+""")
+
+
+def update_login_agent(bundle, agent=LOGIN_AGENT):
+    """Start at Login, if it was turned on under an old name, opens this app instead. Only
+    once it's in an Applications folder: not from the disk image, or where macOS first runs it."""
+    if (agent.exists() and bundle.parent.name == "Applications"
+            and any(f"/{name}.app<" in agent.read_text() for name in OLD_NAMES)):
+        write_login_agent(bundle, agent)
 
 
 class MK3App(rumps.App):
@@ -208,7 +235,7 @@ class MK3App(rumps.App):
         WELCOMED.touch()
         if alert(f"Welcome to {APP_NAME}",
                  "It runs in the menu bar (the pad grid icon): plug in the Maschine MK3 and play. It shows up "
-                 "in any music app as the MIDI device \"OG Kontrol\".\n\n"
+                 "in any music app as the MIDI device \"OG Control\".\n\n"
                  "To control Ableton Live too (clips, devices, mixer, step sequencer), install its Live script "
                  "once. This copies AbletonOSC into Ableton's User Library.",
                  ok="Install Live Script", cancel="Later") == 1:
@@ -227,7 +254,7 @@ class MK3App(rumps.App):
         alert("Installed",
                     "In Ableton Live, open Preferences → Link, Tempo & MIDI and set a Control Surface to "
                     "AbletonOSC, with Input and Output None. If it was already set, choose None and then "
-                    "AbletonOSC again to load the new copy.\n\nAlso turn on Track for the OG Kontrol input.")
+                    "AbletonOSC again to load the new copy.\n\nAlso turn on Track for the OG Control input.")
 
     def toggle_login(self, item):
         if LOGIN_AGENT.exists():
@@ -235,19 +262,7 @@ class MK3App(rumps.App):
         elif not FROZEN:
             alert("Start at Login works from the built app", "Build it with scripts/build_app.sh.")
         else:
-            app_bundle = Path(sys.executable).resolve().parents[2]  # .../OG Kontrol.app
-            LOGIN_AGENT.parent.mkdir(parents=True, exist_ok=True)
-            LOGIN_AGENT.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key><string>{BUNDLE_ID}</string>
-    <key>ProgramArguments</key>
-    <array><string>/usr/bin/open</string><string>-a</string><string>{app_bundle}</string></array>
-    <key>RunAtLoad</key><true/>
-</dict>
-</plist>
-""")
+            write_login_agent(app_bundle())
         item.state = LOGIN_AGENT.exists()
 
     def about(self, _=None):
@@ -270,8 +285,7 @@ class MK3App(rumps.App):
 
 
 def main():
-    if OLD_SUPPORT.exists() and not SUPPORT.exists():
-        OLD_SUPPORT.rename(SUPPORT)  # settings saved as MK3 Controller
+    adopt_old_data()
     SUPPORT.mkdir(parents=True, exist_ok=True)
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     lock = open(SUPPORT / "app.lock", "w")
@@ -284,6 +298,8 @@ def main():
         sys.stdout = sys.stderr = LogStream()
     mk3_midi.SETTINGS_FILE = SUPPORT / "settings.json"
     print(f"--- {APP_NAME} {VERSION} starting (pid {os.getpid()})")
+    if FROZEN:
+        update_login_agent(app_bundle())
     MK3App().run()
 
 

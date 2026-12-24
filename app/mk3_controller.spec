@@ -1,4 +1,4 @@
-# PyInstaller spec for "OG Kontrol.app". Run it through scripts/build_app.sh, which
+# PyInstaller spec for "OG Control.app". Run it through scripts/build_app.sh, which
 # first fetches and patches the Ableton Live script into build/AbletonOSC.
 import os
 import re
@@ -23,32 +23,32 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="OG Kontrol",
+    name="OG Control",
     console=False,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="OG Kontrol", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="OG Control", upx=False)
 app = BUNDLE(
     coll,
-    name="OG Kontrol.app",
+    name="OG Control.app",
     icon=os.path.join(ROOT, "app", "icon.icns"),
     bundle_identifier="com.omeeganatra.mk3controller",  # kept from MK3 Controller
     version=VERSION,
     info_plist={
-        "CFBundleName": "OG Kontrol",
-        "CFBundleDisplayName": "OG Kontrol",
+        "CFBundleName": "OG Control",
+        "CFBundleDisplayName": "OG Control",
         "CFBundleShortVersionString": VERSION,
         "CFBundleVersion": VERSION,
-        "NSHumanReadableCopyright": "© 2026 Omee Ganatra. All rights reserved.",
+        "NSHumanReadableCopyright": "© 2026 Omee Ganatra. MIT License.",
         "LSApplicationCategoryType": "public.app-category.music",
         "LSUIElement": True,  # menu bar only: no Dock icon
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
-        "NSAppleEventsUsageDescription": "OG Kontrol asks Spotify or Music what's playing, to show the song "
+        "NSAppleEventsUsageDescription": "OG Control asks Spotify or Music what's playing, to show the song "
                                          "and its album art on the Maschine's screens.",
-        "NSMicrophoneUsageDescription": "OG Kontrol records from your audio input onto the Maschine's pads "
+        "NSMicrophoneUsageDescription": "OG Control records from your audio input onto the Maschine's pads "
                                         "when you hold Select and a pad.",
-        "NSAudioCaptureUsageDescription": "OG Kontrol listens to the music your Mac plays so the "
+        "NSAudioCaptureUsageDescription": "OG Control listens to the music your Mac plays so the "
                                           "Maschine's lights and screens can dance to the beat.",
     },
 )

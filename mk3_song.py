@@ -5,7 +5,7 @@ In song mode: hit an empty pad to keep what the looper's playing there; hit a ke
 the looper moves to it when the current loop comes round; Shift + a kept pad adds it to the
 song, which then plays through in order (round again at the end). Select + a pad empties
 it, Select + Arranger empties the song. Shift + Arranger exports the song (or, without
-one, the loop playing) to ~/Music/OG Kontrol.
+one, the loop playing) to ~/Music/OG Control.
 """
 import copy
 import struct
@@ -17,7 +17,7 @@ import numpy as np
 
 import mk3_kit
 
-EXPORTS = Path.home() / "Music" / "OG Kontrol"
+EXPORTS = Path.home() / "Music" / "OG Control"
 TICKS = 480            # MIDI ticks a beat
 DRUM_CHANNEL = 9       # General MIDI drums
 TAIL = 1.5             # seconds left at the end of a WAV for sounds to ring out
@@ -135,7 +135,7 @@ def export(sections, style, samples=None, keys_sample=None, folder=None):
         return None
     folder = folder or EXPORTS
     folder.mkdir(parents=True, exist_ok=True)
-    name = time.strftime("OG Kontrol song %Y-%m-%d %H.%M.%S")
+    name = time.strftime("OG Control song %Y-%m-%d %H.%M.%S")
     audio = render(sections, style, samples, keys_sample)
     with wave.open(str(folder / f"{name}.wav"), "wb") as f:
         f.setnchannels(1)

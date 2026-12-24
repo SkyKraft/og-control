@@ -1,5 +1,5 @@
 """The MK3's screens as a heads-up display, showing what mk3_midi's MidiBridge is doing:
-neon on a dotted dark grid, chamfered glass cells, segmented dials and an arc reactor.
+neon on a dotted dark grid, chamfered glass cells, segmented dials and an energy core.
 
 Left screen: the pad grid. Hits flash white-hot and throw sparks, a double shockwave that
 lights up the grid as it passes, and targeting brackets; hard hits shake both screens,
@@ -8,7 +8,7 @@ with pressure; notes the DAW plays back light their pads too. In Scene mode it's
 clip grid instead (playing clips pulse on the beat and show the bar going by), in Step
 mode the step sequencer. A mode change glitches the screen, a scan beam wipes across and
 the pads materialise behind it, and a lock-on banner decodes the mode's name. Right
-screen: the arc reactor shows the last hit's velocity, flares with each hit (hard ones
+screen: the energy core shows the last hit's velocity, flares with each hit (hard ones
 throw lightning) and, with Live playing, clicks round on the beat. Beside it the last note lands with chromatic
 aberration; with Live, the transport and the selected track, whose name decodes when it
 changes (in Scene mode: a map of the session). Underneath, a timeline scrolls recent
@@ -21,7 +21,7 @@ Power-on (at start, and when the MK3 is plugged back in): ten seconds of the HUD
 assembling itself, in time with the startup show's soundtrack. Both screens warm up like a
 CRT and targeting reticles wake on the heartbeat; the pads draw themselves in as wire
 frames on the arpeggio while the reactor builds itself ring by ring; diagnostics, rings and
-readouts slide in with the snares and OG KONTROL decodes; everything charges through the
+readouts slide in with the snares and OG CONTROL decodes; everything charges through the
 snare roll, and the screens go dark for a breath. On the drop the core ignites and the
 shockwave sweeps across both screens, the pads materialising as it reaches them; the
 reactor takes its place, the dials run a self-test sweep and a lock-on banner reports in.
@@ -32,7 +32,7 @@ Mac's music, see mk3_music), the screens dance too: a spectrum analyser on the l
 shockwave off every beat, and the reactor pumping to the beat in a ring of the spectrum.
 
 Heat: playing hard and fast heats the HUD up, and it cools over a few seconds. The chrome
-goes from arc-reactor cyan through magenta to red, the reactor revs and its heat ring
+goes from neon cyan through magenta to red, the reactor revs and its heat ring
 fills, the signal trace swells and splits into colour ghosts. Past OVERDRIVE the left
 header flashes an alert and the reactor crackles with lightning by itself. With Live
 playing, the bloom pumps on every beat and the brackets framing each screen pulse.
@@ -102,26 +102,26 @@ BOOT_TIME = IGNITION + 1.45    # power-on, until the last dial has swept
 SHOCK_SPEED = 1400     # pixels per second
 SCREEN_GAP = 40        # pixels between the two screens, for the shockwave crossing
 REACTOR_BOOT = (240, 112, 58)  # the reactor's centre and radius while it powers up
-NAME = "OG KONTROL"    # the app, as the power-on spells it out
+NAME = "OG CONTROL"    # the app, as the power-on spells it out
 
 BACKGROUND_TOP, BACKGROUND_BOTTOM = (4, 8, 22), (20, 6, 38)
 BLACK = (0, 0, 0)
 PANEL = (12, 18, 40)   # glass behind unlit cells
 TRACK = (34, 46, 80)   # unlit segments and rails
-HUD = (0, 225, 255)    # the HUD's own colour: arc-reactor cyan
+HUD = (0, 225, 255)    # the HUD's own colour: neon cyan
 HUD_DIM = (50, 120, 160)
 TEXT = (235, 250, 255)
 DIM_TEXT = (115, 145, 185)
 DARK_TEXT = (6, 8, 18)
 WHITE = (255, 255, 255)
 MAGENTA = (255, 40, 160)
-ALERT = (255, 45, 60)  # the chrome in overdrive: Iron Man red
+ALERT = (255, 45, 60)  # the chrome in overdrive: a hot red
 # Themes: the chrome, the colour it heats through and its overdrive alert, then the
 # background's top and bottom, the glass, the unlit tracks, the chrome dimmed and dim text.
 THEMES = {
-    "ARC REACTOR": (HUD, MAGENTA, ALERT, BACKGROUND_TOP, BACKGROUND_BOTTOM, PANEL, TRACK, HUD_DIM, DIM_TEXT),
-    "MARK 42": ((255, 190, 40), (255, 110, 30), (255, 30, 40), (14, 4, 4), (42, 8, 6)),
-    "MATRIX": ((40, 255, 110), (190, 255, 60), (255, 255, 255), (0, 8, 4), (2, 22, 10)),
+    "NEON CORE": (HUD, MAGENTA, ALERT, BACKGROUND_TOP, BACKGROUND_BOTTOM, PANEL, TRACK, HUD_DIM, DIM_TEXT),
+    "CRIMSON GOLD": ((255, 190, 40), (255, 110, 30), (255, 30, 40), (14, 4, 4), (42, 8, 6)),
+    "PHOSPHOR": ((40, 255, 110), (190, 255, 60), (255, 255, 255), (0, 8, 4), (2, 22, 10)),
     "SYNTHWAVE": ((255, 60, 200), (0, 230, 255), (255, 220, 40), (10, 4, 30), (44, 6, 54)),
     "STEALTH": ((215, 228, 240), (120, 170, 255), (255, 60, 60), (6, 6, 8), (20, 20, 24)),
 }
@@ -270,7 +270,7 @@ def dance_color(hue):
 
 
 def hud_color(heat):
-    """The HUD's chrome as it heats up (0-1): arc-reactor cyan, through magenta, to alert red."""
+    """The HUD's chrome as it heats up (0-1): neon cyan, through magenta, to alert red."""
     return mix(HUD, MAGENTA, 2 * heat) if heat < 0.5 else mix(MAGENTA, ALERT, 2 * heat - 1)
 
 
@@ -495,7 +495,7 @@ class Dashboard:
         self.dance_spin = 0.0
         self.dance_dropped = False    # the current drop has shaken the screens
         self.tunnel, self.tunnel_at = 0.0, None  # how far down the tunnel, and when
-        self.theme = "ARC REACTOR"    # the one in use; the bridge's theme says which is wanted
+        self.theme = "NEON CORE"    # the one in use; the bridge's theme says which is wanted
         self.notice_seen = None       # the bridge's last announcement shown
         self.now_playing = None       # a function giving the mk3_nowplaying.Track playing, or None
         self.art = (None, None)       # (track, its album art at drawing size)
@@ -1466,7 +1466,7 @@ class Dashboard:
                 if done and not over:
                     g.circle(x, y, 11, fill=mix(BLACK, fill, 0.6))
 
-    # --- power-on: the HUD assembling itself, Iron Man style, over the startup show
+    # --- power-on: the HUD assembling itself, over the startup show
 
     def _draw_boot(self, c, g, screen, now, age):
         """Power-on, behind a veil the reactor's shockwave lifts at IGNITION. Before it the HUD
@@ -1565,7 +1565,7 @@ class Dashboard:
         mode = self.bridge.mode
         return [("USB HID LINK", "OK", PLAY_COLOR), ("PADS 4X4  VELOCITY / PRESSURE", "OK", PLAY_COLOR),
                 ("KNOBS 8  ENCODER  TOUCH STRIP", "OK", PLAY_COLOR), ("DISPLAYS 2X 480X272", "OK", PLAY_COLOR),
-                ("MIDI PORT  OG KONTROL", "OK", PLAY_COLOR), ("ABLETON LIVE", *live),
+                ("MIDI PORT  OG CONTROL", "OK", PLAY_COLOR), ("ABLETON LIVE", *live),
                 ("PAD MODE", mode.upper(), MODE_COLORS[mode])]
 
     def _panel(self, c, g, box, color, slide=1.0):
@@ -1648,7 +1648,7 @@ class Dashboard:
             title = decode(NAME, text_age / 0.5, now)
             c.text((240, 224), title, "display", 24, self.hud, anchor="mm")
             g.text((240, 224), title, "display", 24, mix(BLACK, self.hud, 0.7), anchor="mm")
-            detail = f"ARC REACTOR CHARGING  {round(100 * charge):03d}%" if age >= 6.0 else "ARC REACTOR  //  STANDBY"
+            detail = f"ENERGY CORE CHARGING  {round(100 * charge):03d}%" if age >= 6.0 else "ENERGY CORE  //  STANDBY"
             shown = detail[:round(len(detail) * clamp((text_age - 0.5) / 0.4))]
             color = ALERT if age >= 6.0 and int(now * 8) % 2 else TEXT
             c.text((240, 248), shown, "mono", 9, color, anchor="mm")
@@ -1848,7 +1848,7 @@ class Dashboard:
         return self.spin
 
     def _draw_reactor(self, c, g, cx, cy, r, color, value, flash, spin, label="", power=1.0, now=0.0, discharge=0.0):
-        """The arc reactor: `value` (0-1) on a segmented ring, rings turning (by `spin` degrees)
+        """The energy core: `value` (0-1) on a segmented ring, rings turning (by `spin` degrees)
         around a core that flares with `flash`, the heat on a thin ring outside and lightning
         off the core with `discharge` (0-1). `power` 0-1 builds it up ring by ring."""
         dim = mix(BACKGROUND_TOP, self.hud, 0.35)

@@ -21,7 +21,7 @@ AppKit.NSApplication.sharedApplication()
 status = {"mk3": True, "live": True, "mode": "drums: notes 36-51"}
 paused = False
 abouts = []
-window = mk3_window.ScreensWindow("OG Kontrol", status, lambda: paused, lambda: abouts.append(1))
+window = mk3_window.ScreensWindow("OG Control", status, lambda: paused, lambda: abouts.append(1))
 view = window.view
 
 bridge = mk3_midi.MidiBridge(FakeDevice(), FakeMidi())
@@ -74,7 +74,7 @@ view.setFrameSize_((mk3_window.WIDTH * 1.5, mk3_window.HEIGHT * 1.5))
 check("renders at another size", render("window_big.png").width >= mk3_window.WIDTH * 1.5, True)
 
 menu_titles = [window.menus.itemAtIndex_(i).submenu().title() for i in range(window.menus.numberOfItems())]
-check("the Mac menu bar's menus", menu_titles, ["OG Kontrol", "Window"])
+check("the Mac menu bar's menus", menu_titles, ["OG Control", "Window"])
 about = window.menus.itemAtIndex_(0).submenu().itemAtIndex_(0)
 AppKit.NSApplication.sharedApplication().sendAction_to_from_(about.action(), about.target(), about)
 check("About in the menu reaches the app", abouts, [1])

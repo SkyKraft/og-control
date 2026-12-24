@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Use the Maschine MK3 as a MIDI controller in any DAW.
 
-Creates a virtual MIDI port called "OG Kontrol" (an input and an output):
+Creates a virtual MIDI port called "OG Control" (an input and an output):
   - pads send notes with velocity, in one of three modes:
       Pad Mode   drums: bottom-left pad = 36 (C1) up to top-right = 51, the same
                  layout as Maschine's own MIDI mode and General MIDI drums
@@ -30,7 +30,7 @@ Creates a virtual MIDI port called "OG Kontrol" (an input and an output):
     kit (Shift + Pattern: the next genre: house, techno, hip hop, trap, dnb, reggaeton)
   - with the built-in kit: the touch strip in Perform mode sweeps a filter over it, holding
     Macro stutters it in time (1/8; with Shift 1/16), and Shift + Rec (without Live) bounces
-    what it plays to a WAV in ~/Music/OG Kontrol
+    what it plays to a WAV in ~/Music/OG Control
   - without Live: Shift + Play / Stop / Restart are play-pause / next / previous in Spotify
     or Music, and Volume + the encoder turns the Mac's volume
   - Events: a memory game on the pads (mk3_game)
@@ -64,7 +64,7 @@ Creates a virtual MIDI port called "OG Kontrol" (an input and an output):
 Settings (mode, scale, key, octave, bank, strip mode, channel, knob values...) are saved
 to mk3_settings.json next to this file and restored on the next run.
 
-MIDI sent back to "OG Kontrol" drives the lights: notes light their pads, and
+MIDI sent back to "OG Control" drives the lights: notes light their pads, and
 CC 102-106 (your DAW's mapping feedback) light Play, Rec, Stop, Restart and Tap.
 The screens show an animated dashboard (see mk3_dashboard.py).
 
@@ -75,7 +75,7 @@ mixer knobs, track select, transport and tempo (see mk3_live.py).
     .venv/bin/python mk3_midi.py
     .venv/bin/python mk3_midi.py --curve 0.7 --channel 10 --aftertouch
 
-In your DAW, enable "OG Kontrol" as a MIDI input and output. Ignore "Maschine MK3":
+In your DAW, enable "OG Control" as a MIDI input and output. Ignore "Maschine MK3":
 that's the device's own MIDI port. Close Maschine / Native Instruments software first.
 """
 import argparse
@@ -106,8 +106,8 @@ import mk3_song
 import mk3_screens
 from mk3_dashboard import THEMES, Dashboard
 
-PORT_NAME = "OG Kontrol"
-RETURN_PORT_NAME = "OG Kontrol Return"  # Windows: the DAW to the pads (see LoopbackPort)
+PORT_NAME = "OG Control"
+RETURN_PORT_NAME = "OG Control Return"  # Windows: the DAW to the pads (see LoopbackPort)
 BASE_NOTE = 36                  # bottom-left pad in drum mode
 KNOB_CCS = list(range(14, 22))  # undefined in the MIDI spec, so no DAW pre-assigns them
 ENCODER_CC = 22
@@ -214,7 +214,7 @@ class MidiBridge:
         self.strip_note = None         # note held in Notes mode
         self.encoder_flash = None      # (direction, until) after the encoder turns
         self.surface = None            # LiveSurface, when Ableton is reachable
-        self.theme = "ARC REACTOR"     # the screens' colours (mk3_dashboard.THEMES)
+        self.theme = "NEON CORE"     # the screens' colours (mk3_dashboard.THEMES)
         self.arp = False               # the arpeggiator, on Auto
         self.arp_pattern = 0           # index into ARP_PATTERNS
         self.arp_rate = 3              # index into REPEAT_RATES: 1/16
@@ -1324,7 +1324,7 @@ def coremidi_ready():
     coremidi.MIDIClientCreate.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
     coremidi.MIDIClientCreate.restype = ctypes.c_int32
     coremidi.MIDIClientDispose.argtypes = [ctypes.c_uint32]
-    name = cf.CFStringCreateWithCString(None, b"OG Kontrol check", 0x08000100)  # UTF-8
+    name = cf.CFStringCreateWithCString(None, b"OG Control check", 0x08000100)  # UTF-8
     client = ctypes.c_uint32(0)
     status = coremidi.MIDIClientCreate(name, None, None, ctypes.byref(client))
     cf.CFRelease(name)
@@ -1351,7 +1351,7 @@ class LoopbackPort:
     """A MIDI port on Windows, which can't make virtual ones: an existing loopback port of
     this name (made in loopMIDI or the like), if there is one, looked for again every
     PORT_LOOK seconds, so it can be made while the app runs. Until then MIDI just goes
-    nowhere. Windows adds a number to a port's name, "OG Kontrol 1", and whatever goes into a
+    nowhere. Windows adds a number to a port's name, "OG Control 1", and whatever goes into a
     loopback port comes back out of it to everyone, so going both ways takes two ports."""
 
     def __init__(self, kind, name):
